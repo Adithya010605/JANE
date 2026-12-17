@@ -7,6 +7,8 @@ tree=$(git write-tree)
 snapshot=$(mktemp -d)
 trap 'rm -rf "$snapshot"' EXIT
 git checkout-index --all --prefix="$snapshot/"
-make -C "$snapshot" verify
+targets=(verify)
+if [[ -n "${IHP_MODELS:-}" ]]; then targets+=(ihp); fi
+make -C "$snapshot" "${targets[@]}"
 test "$tree" = "$(git write-tree)" || { echo "Index changed during verification" >&2; exit 1; }
 echo "Verified Git tree $tree"

@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+# Download only the three IHP behavioral sources, then verify their contents.
+set -euo pipefail
+rev=5f23aff571cb29c668955e32656835bf797b6208
+base="https://raw.githubusercontent.com/IHP-GmbH/IHP-Open-PDK/$rev/ihp-sg13g2/libs.ref/sg13g2_sram/verilog"
+mkdir -p "$1"
+cd "$1"
+while read -r hash file; do
+    if [[ ! -f "$file" ]]; then
+        curl --retry 3 --retry-all-errors --max-time 30 -fsSL "$base/$file" -o "$file.part"
+        echo "$hash  $file.part" | sha256sum --check
+        mv "$file.part" "$file"
+    fi
+    echo "$hash  $file" | sha256sum --check
+done <<'HASHES'
+c02a559c25515dc90f7a2266ef4b1eb2dc50d8a779f1853b2ca698fe980acc11  RM_IHPSG13_1P_1024x16_c2_bm_bist.v
+645c475787b077da4dbd15856c68bbae46aa9846a155239eb895ed2de7511053  RM_IHPSG13_1P_256x16_c2_bm_bist.v
+d0a6258f8e9c93d1d5b1f78c0a1d66f30d28b1ad8037e5e07f53d1a4e3670b12  RM_IHPSG13_1P_core_behavioral_bm_bist.v
+HASHES

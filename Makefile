@@ -39,3 +39,27 @@ core:
 	iverilog -g2012 -Wall -s core_tb -o build/core $(RTL) src/jane_core.sv test/core_tb.sv
 	PYTHONPATH=experiments/isa python3 -B test/core_vectors.py > build/core.vec
 	vvp build/core
+
+SYSTEM := $(RTL) src/jane_core.sv src/jane_fifo.sv src/jane_packet.sv src/jane_sram.sv src/jane_system.sv
+IHP_MODELS ?= $(CURDIR)/build/ihp
+IHP_RAM := $(addprefix $(IHP_MODELS)/RM_IHPSG13_1P_,256x16_c2_bm_bist.v 1024x16_c2_bm_bist.v)
+.PHONY: memory images ihp
+verify: memory
+
+images:
+	mkdir -p build
+	PYTHONPATH=experiments/isa python3 -B test/system_images.py
+
+memory: images
+	verilator --lint-only -Wall --top-module jane_system $(SYSTEM)
+	yosys -q -p 'read_verilog -sv $(SYSTEM); hierarchy -check -top jane_system; proc; memory -nomap; check -assert'
+	iverilog -g2012 -Wall -s fifo_tb -o build/fifo src/jane_fifo.sv test/fifo_tb.sv
+	vvp -N build/fifo
+	iverilog -g2012 -s system_tb -o build/system $(SYSTEM) test/system_tb.sv
+	vvp -N build/system
+
+ihp: images
+	./scripts/ihp-models "$(IHP_MODELS)"
+	iverilog -g2012 -DJANE_IHP -DFUNCTIONAL -DSIM -s system_tb -o build/system-ihp $(SYSTEM) test/system_tb.sv $(IHP_RAM) $(IHP_MODELS)/RM_IHPSG13_1P_core_behavioral_bm_bist.v
+	vvp -N build/system-ihp
+	yosys -q -p 'read_verilog -lib -DSYNTHESIS -DFUNCTIONAL -DSIM $(IHP_RAM); read_verilog -sv -DJANE_IHP $(SYSTEM); synth -top jane_system; check -assert'
