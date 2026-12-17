@@ -1,0 +1,56 @@
+# One-register target. Arm on idle bus.
+WAIT P0 0 0
+BR P1L done
+LDI X 8
+LDI Y 0xa0
+address: WAIT P1 0 0
+WAIT P1 1 0
+IN P0 - 0
+LOOP X address
+BR RXEQY accept
+BR AL done
+accept: WAIT P1 0 5
+SET P0 0 0
+WAIT P1 1 0
+WAIT P1 0 5
+SET P0 1 0
+LDI X 8
+index: WAIT P1 1 0
+IN P0 - 0
+WAIT P1 0 0
+LOOP X index
+LDI X 0x31
+BR RXEQX ok
+BR AL done
+ok: DELAY 2
+SET P0 0 0
+WAIT P1 1 0
+WAIT P1 0 5
+SET P0 1 0
+WAIT P1 1 0
+WAIT P0 0 0
+LDI X 8
+LDI Y 0xa1
+second: WAIT P1 0 0
+WAIT P1 1 0
+IN P0 - 0
+LOOP X second
+BR RXEQY reply
+BR AL done
+reply: WAIT P1 0 5
+SET P0 0 0
+WAIT P1 1 0
+PULL
+LDI X 8
+data: WAIT P1 0 5
+OUT P0 - 0
+WAIT P1 1 0
+LOOP X data
+WAIT P1 0 5
+SET P0 1 0
+WAIT P1 1 0
+IN P0 - 0
+WAIT P1 0 0
+WAIT P1 1 0
+WAIT P0 1 0
+done: HALT

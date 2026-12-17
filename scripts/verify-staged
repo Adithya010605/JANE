@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+# Check the exact index without relying on untracked files in the worktree.
+set -euo pipefail
+cd "$(git rev-parse --show-toplevel)"
+git diff --cached --check
+tree=$(git write-tree)
+snapshot=$(mktemp -d)
+trap 'rm -rf "$snapshot"' EXIT
+git checkout-index --all --prefix="$snapshot/"
+make -C "$snapshot" verify
+test "$tree" = "$(git write-tree)" || { echo "Index changed during verification" >&2; exit 1; }
+echo "Verified Git tree $tree"

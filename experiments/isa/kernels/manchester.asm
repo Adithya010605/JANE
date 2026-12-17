@@ -1,0 +1,6 @@
+PULL
+LDI X 8
+bit: BIT P0 INV 4
+OUT P0 - 3
+LOOP X bit
+HALT

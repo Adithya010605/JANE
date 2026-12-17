@@ -1,0 +1,42 @@
+# Host supplies address W, command, byte. MSB-first, 100 kHz class.
+LDI Y 0
+WAIT P0 1 0
+WAIT P1 1 75
+SET P0 0 74
+next: PULL
+LDI X 8
+bit: SET P1 0 5
+FOLD Y NEXT 7
+OUT P0 - 67
+SET P1 1 0
+WAIT P1 1 72
+LOOP X bit
+SET P1 0 5
+SET P0 1 68
+SET P1 1 0
+WAIT P1 1 72
+BR P0H error
+BR TXEMPTY pec
+BR AL next
+pec: MOV TX Y
+LDI X 8
+crc: SET P1 0 5
+OUT P0 - 68
+SET P1 1 0
+WAIT P1 1 72
+LOOP X crc
+SET P1 0 5
+SET P0 1 68
+SET P1 1 0
+WAIT P1 1 72
+BR P0H error
+LDI RX 0
+BR AL stop
+error: LDI RX 1
+stop: SET P1 0 5
+SET P0 0 68
+SET P1 1 0
+WAIT P1 1 74
+SET P0 1 75
+PUSH
+HALT

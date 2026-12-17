@@ -1,0 +1,45 @@
+# Connected SWD, LSB first, DP IDCODE read, one turnaround cycle.
+LDI TX 0xa5
+LDI X 8
+request: OUT P0 0 5
+SET P3 1 4
+LOOP X request
+SET P3 0 0
+DIR P0 0 4
+SET P3 1 4
+LDI X 3
+ack: SET P3 0 5
+IN P0 1 4
+LOOP X ack
+LDI X 32
+BR RXEQX ok
+PUSH
+BR AL turn
+ok: LDI Y 0
+LDI TX 4
+byte: DELAY 0
+LDI X 8
+bit: SET P3 0 5
+IN P0 1 3
+FOLD Y LAST 1
+LOOP X bit
+PUSH
+MOV X TX
+LOOP X more
+SET P3 0 5
+IN P0 1 4
+FOLD Y LAST 1
+MOV RX Y
+PUSH
+turn: SET P3 0 5
+SET P3 1 5
+SET P3 0 0
+SET P0 0 0
+DIR P0 1 3
+LDI X 8
+idle: SET P3 1 5
+SET P3 0 4
+LOOP X idle
+HALT
+more: MOV TX X
+BR AL byte

@@ -1,0 +1,25 @@
+# One address byte from FIFO, ACK in RX bit 0. MSB first.
+# P0 SDA, P1 SCL, both open drain, initially released. Assume a free bus.
+      PULL
+      LDI RX 0
+      LDI X 8
+      WAIT P0 1 0
+      WAIT P1 1 23
+      SET P0 0 13
+bit:  SET P1 0 5
+      OUT P0 - 17
+      SET P1 1 0
+      WAIT P1 1 11
+      LOOP X bit
+      SET P1 0 5
+      SET P0 1 17
+      SET P1 1 0
+      WAIT P1 1 6
+      IN P0 - 5
+      SET P1 0 5
+      SET P0 0 17
+      SET P1 1 0
+      WAIT P1 1 12
+      SET P0 1 23
+      PUSH
+      HALT

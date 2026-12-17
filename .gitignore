@@ -1,0 +1,15 @@
+# Local reference checkouts and PDK downloads
+/.research/
+/tt/
+# Reproducible build and simulation products
+/build/
+/runs/
+**/sim_build/
+__pycache__/
+*.py[cod]
+.ruff_cache/
+.pytest_cache/
+.venv/
+*.vcd
+*.fst
+abc.history

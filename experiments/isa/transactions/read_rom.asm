@@ -1,0 +1,40 @@
+# Dallas READ ROM, single device, LSB first. Stream eight bytes then status.
+SET P0 0 511
+DELAY 4095
+DELAY 2591
+SET P0 1 511
+DELAY 537
+BR P0H absent
+DELAY 4095
+DELAY 2047
+LDI TX 0x33
+LDI X 8
+write: SET P0 0 0
+BR TXBIT one
+DELAY 896
+OUT P0 - 0
+SET P0 1 147
+BR AL tail
+one: DELAY 87
+OUT P0 - 0
+DELAY 957
+tail: LOOP X write
+LDI X 8
+LDI Y 0
+byte: MOV TX X
+LDI X 8
+bit: SET P0 0 89
+SET P0 1 119
+IN P0 - 0
+FOLD Y LAST 0x8c
+DELAY 836
+LOOP X bit
+PUSH
+MOV X TX
+LOOP X byte
+MOV RX Y
+PUSH
+HALT
+absent: LDI RX 255
+PUSH
+HALT

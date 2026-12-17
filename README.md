@@ -1,0 +1,33 @@
+# A programmable protocol emulator for Tiny Tapeout
+
+Architecture selection • 17 December 2026 • IHP SG13CMOS5L • 8×4
+
+The selected architecture uses **one small SystemVerilog processor with four independent program counters**. In normal mode each thread gets every fourth clock, even when its neighbors wait. Fast mode runs one context exclusively from 32 local words. A 256×16 SRAM holds the normal image and a separate 2 KiB buffer stages packets. Start by running UART TX, UART RX, SPI controller and I²C controller together. A single clock and a fixed schedule make it possible to explain exactly when a pin changes.
+
+**The demonstration worth building** is a faulty device you can reprogram. Load a normal I²C target, reload it to stretch SCL on just the third byte, then have it NACK a selected transfer. Show the observed bus trace alongside the assembler's predicted trace. Keep an unrelated UART transmitting during the fault. After freezing RTL, add a user-defined pulse-width link with a delayed response, using only the assembler and host loader. Publish the same netlist hash for both demos. Target mode and trace capture are stretch work. The firmware-only pulse link and an externally captured trace are the lower-risk demonstration.
+
+## Engineering notes
+
+- [Research and alternatives](docs/research.md) compares seven architectures and connects papers and implementations to specific design decisions.
+- [Architecture and firmware](docs/architecture.md) defines the timing contract, proposed ISA, host and pin mapping, example programs and limits.
+- [Core-edge simulator](experiments/isa/machine.py) models normal and fast execution, input synchronization and packet transfers.
+- [Link simulations and architecture decision](docs/links.md) identifies what runs in firmware, external assumptions and remaining gaps.
+- [ISA 1.1](docs/isa.md) defines the encoding and links the expanded protocol tests.
+- [ISA freeze and transaction tests](docs/transactions.md) records the 1.0 decisions, tested transfers and limits.
+- [Stress report](docs/stress.md) records protocol coverage, negative controls and measured model limits.
+- [Physical design](docs/physical.md) records the measured memory costs, SRAM power strategy, timing constraints and sign-off gates.
+- [Verification and delivery](docs/verification.md) lays out independent test oracles, formal properties, physical checks, a calendar and scope cuts.
+
+## What has evidence today
+
+Run `python3 experiments/schedules.py` for the timing study. It checks ideal SPI edges, UART sample positions and I²C clock intervals. At 60 MHz, the proposed schedule allows 130 thread slots per 115200-baud bit, 6 per half-period at 1.25 MHz SPI, and 38 per Fast-mode I²C bit before extra stretching. These are design targets. Board delays and actual instruction paths still need verification.
+
+The [memory experiment](experiments/word_store.sv) mapped a 256×16 flip-flop store to 10,770 cells in an IHP library. Its cell area was 11.56 times the bare SRAM footprint. See the [reproduction steps](docs/physical.md#measured-storage-cost) for the comparison limits.
+
+This repository currently contains planning and feasibility experiments. A small experimental assembler and protocol kernels are available. The RTL processor, production toolchain, complete firmware, formal proofs and full GDS run are future work. Start the implementation from the [official template](https://github.com/TinyTapeout/ttihp-verilog-template), preserving these notes. Keep the public submission requirements and deadline in the [competition FAQ](https://blog.janestreet.com/protocol-emulator-asic-competition/#faq) as the authority.
+
+## Development
+
+Use Python 3.10+, GNU Make, Verilator, Icarus Verilog and Yosys (tested with 0.66). The Python models use only the standard library. Run `make verify` from the repository root. The default checks are independent of the PDK. Technology-specific mapping is separate and described in [physical design](docs/physical.md).
+
+Stage only the sources, tests and documentation for one change. Review `git diff --cached`, then run `make verify-staged` before committing. This exports the index to a temporary directory and runs the suite there so missing files and unstaged fixes cannot mask failures. Keep generated waveforms and reports under `build/`. Record tool versions, constraints and assumptions with published measurements.

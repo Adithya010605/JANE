@@ -1,0 +1,5 @@
+read_verilog -formal -sv experiments/feedback.sv experiments/feedback_formal.sv
+prep -top feedback_formal -flatten
+async2sync
+chformal -lower
+sat -seq 3 -prove-asserts -verify

@@ -1,0 +1,39 @@
+# TMS high for 5 clocks, reset selects IDCODE on this fixture.
+# P2=TMS, P3=TCK, P1=TDO, P0=TDI low. LSB-first.
+SET P2 1 4
+LDI X 5
+reset: SET P3 1 4
+SET P3 0 3
+LOOP X reset
+SET P2 0 3
+SET P3 1 4
+SET P3 0 0
+SET P2 1 3
+SET P3 1 4
+SET P3 0 0
+SET P2 0 3
+SET P3 1 4
+SET P3 0 4
+SET P3 1 4
+SET P3 0 4
+LDI Y 3
+byte: LDI X 8
+bit: IN P1 1 4
+SET P3 0 3
+LOOP X bit
+PUSH
+LOOP Y byte
+LDI X 7
+last: IN P1 1 4
+SET P3 0 3
+LOOP X last
+SET P2 1 3
+IN P1 1 4
+PUSH
+SET P3 0 4
+SET P3 1 4
+SET P3 0 0
+SET P2 0 3
+SET P3 1 4
+SET P3 0 4
+HALT
