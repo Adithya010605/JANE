@@ -1,0 +1,40 @@
+{
+  "metrics": {
+    "design__disconnected_pin__count": 0,
+    "design__instance__utilization": 0.391978,
+    "design__lvs_error__count": 0,
+    "design__max_cap_violation__count": 0,
+    "design__max_fanout_violation__count": 0,
+    "design__max_slew_violation__count": 0,
+    "magic__illegal_overlap__count": 38,
+    "power__total": 0.012767286971211433,
+    "route__antenna_violation__count": 0,
+    "route__drc_errors": 0,
+    "route__vias": 144959,
+    "route__wirelength": 1155417,
+    "timing__hold__tns": 0,
+    "timing__hold__ws__corner:nom_fast_1p32V_m40C": 0.1002197797561706,
+    "timing__hold__ws__corner:nom_slow_1p08V_125C": 0.6059857231976333,
+    "timing__hold__ws__corner:nom_typ_1p20V_25C": 0.28067737817272603,
+    "timing__setup__tns": 0,
+    "timing__setup__ws__corner:nom_fast_1p32V_m40C": 9.753965022866709,
+    "timing__setup__ws__corner:nom_slow_1p08V_125C": 2.0799220712232516,
+    "timing__setup__ws__corner:nom_typ_1p20V_25C": 7.366158558282103
+  },
+  "settings": {
+    "CLOCK_PERIOD": 16.666,
+    "DESIGN_NAME": "tt_um_jane",
+    "DIE_AREA": [
+      0,
+      0,
+      1724.16,
+      710.64
+    ],
+    "PDK": "ihp-sg13cmos5l"
+  },
+  "sha256": {
+    "tt_um_jane.gds": "d4f2e6a8ab2ebcfbde6c3776c4f669fbe304959948207b5678cab1afc650d7b9",
+    "tt_um_jane.lef": "336ce5ffed2ffa6fdbdd30f0b42a2b5f13e54f4f996841861b2ee9dd267035b6",
+    "tt_um_jane.nl.v": "af610a6d520bac365f2cb00a553484049f04c6acc37f1ee2e36c402175b49f24"
+  }
+}

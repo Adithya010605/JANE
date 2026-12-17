@@ -26,6 +26,8 @@ The [memory experiment](experiments/word_store.sv) mapped a 256×16 flip-flop st
 
 The [SystemVerilog core](src/jane_core.sv) implements the four-context pipeline and exclusive fast path with external memory and FIFO interfaces. Run `make core` for cycle comparisons. The [decoder](src/jane_decode.sv) and [execution datapath](src/jane_execute.sv) implement one ISA 1.1 opportunity. Run `make rtl` for lint, synthesis checks, formal properties and model comparisons. The [integrated system](docs/memory.md) adds program and packet SRAM, a fast store and eight byte queues. Run `make memory` for portable tests or `make ihp` to fetch checksum-pinned IHP behavioral models and test the macro configuration. Run `make host` for the [SPI loader, programmable pin routing and UART pin test](docs/host.md). See the [CMOS5L implementation](docs/implementation.md) for the 8×4 floorplan, extracted 60 MHz timing and remaining sign-off checks. Base shuttle integration on the [official template](https://github.com/TinyTapeout/ttihp-verilog-template).
 
+See the [physical benchmark](docs/signoff.md) for the LVS result, SDF coverage and repeatable metric comparisons.
+
 ## Development
 
 Use Python 3.10+, PyYAML, GNU Make, Verilator, Icarus Verilog and Yosys (tested with 0.66). The Python models use only the standard library. Run `make verify` from the repository root. The default checks are independent of the PDK. Technology-specific mapping is separate and described in [physical design](docs/physical.md).
