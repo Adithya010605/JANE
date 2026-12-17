@@ -2,6 +2,22 @@
 
 The [baseline](../benchmarks/c08a18c.json) identifies the GDS, LEF and final unpowered gate netlist by SHA-256. It covers the dual-SRAM design at 16.666 ns. The [implementation notes](implementation.md) describe the four routing experiments and tools. No RTL or layout changes were made for this measurement.
 
+## Local Tiny Tapeout precheck
+
+**All 10 applicable checks passed** on the identified GDS, LEF and netlist. See the [original test report](../benchmarks/c08a18c-precheck.xml). The main CMOS5L deck completed in about 78 minutes with zero reported items. The pin-label and zero-area decks also returned zero items. The unmodified precheck ran locally with tt-support-tools a329b99ef7e38e8c7953c06e2a02fb94bf67dbdd, KLayout 0.30.7 and IHP PDK e73adb4045731ddec21634146d536380057f6a26. A redundant flat-mode diagnostic was stopped after the default deck passed. The result covers the local candidate. Hosted CI and shuttle submission remain separate.
+
+To repeat with PDK_ROOT configured and the matching tools installed, stage the generated views alongside info.yaml. Run from the repository root.
+
+```sh
+export PDK=ihp-sg13cmos5l
+final=src/runs/signoff/final
+dest="$PWD/build/signoff/submission"
+mkdir -p "$dest"
+cp info.yaml "$final/gds/tt_um_jane.gds" "$final/lef/tt_um_jane.lef" "$dest/"
+cp "$final/nl/tt_um_jane.nl.v" "$dest/tt_um_jane.v"
+(cd tt/precheck && python3 precheck.py --gds "$dest/tt_um_jane.gds" --tech "$PDK")
+```
+
 ## What to compare
 
 | Metric | Value |
