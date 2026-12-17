@@ -101,3 +101,11 @@ Construct a Machine with a shared image, absolute entry addresses and per-contex
 The optional Packet model transfers a single one-way burst. A source issues a word read, delivers the low byte on the next edge and the high byte when space allows. A sink packs adjacent bytes, zero padding the last odd one. Queue decisions use pre-edge occupancy. With cold queues and an initial PULL the transmitter retries on edges 0 and 1. Capture timestamps are core edges. Packet completion denotes transfer into the TX queue or out of the RX queue, not the final transmitted bit.
 
 Run `python3 -B -m unittest discover -s experiments/isa -p test_machine.py -v`. Tests cover slot timing, isolated stalls, abort and aligned Manchester transfers through 2,048 bytes. RX starts seven core edges after TX with a three-slot startup delay and relocated loop target. Inputs are logical bundles with two sampling stages. Physical mapping, pad delays, independent clock recovery, actual SRAM models, reset sequencing and live host configuration remain outside this model.
+
+## RTL boundary
+
+The [core](../src/jane_core.sv) uses synchronous active-low reset. Supply a one-cycle start pulse while stopped. Reset or abort takes priority over start. Hold configuration and memory contents stable until all enabled contexts stop. The loader must validate image bounds, entries, pin ownership and fast-mode eligibility first. In fast mode enable only context zero and load at most 32 words. Each context occupies the corresponding low-to-high slice in the packed configuration buses.
+
+The first rising edge after start is edge zero. Drive the normal memory as a registered read of imem_addr and supply the local instruction combinationally. The core handles address issue, tags, register writeback, delay, synchronization, fault and abort. The ninth PC bit catches fall-through past address 255. Normal mode keeps disabled contexts' slots empty.
+
+FIFO heads and flags are pre-edge inputs. Consume the one-hot pop/push strobes at the rising edge. The host and packet interfaces must provide real queues. Data and OE are logical pin bundles. External logic must map them onto physical pads and apply static ownership. Synchronize reset release in the wrapper. Configuration must give defined idle values even before the first start.

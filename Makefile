@@ -29,3 +29,13 @@ rtl:
 	iverilog -g2012 -Wall -s execute_tb -o build/execute $(RTL) test/execute_tb.sv
 	PYTHONPATH=experiments/isa python3 -B test/vectors.py > build/execute.vec
 	vvp build/execute
+
+.PHONY: core
+verify: core
+core:
+	mkdir -p build
+	verilator --lint-only -Wall --top-module jane_core $(RTL) src/jane_core.sv
+	yosys -q -p 'read_verilog -sv $(RTL) src/jane_core.sv; synth -top jane_core; check -assert'
+	iverilog -g2012 -Wall -s core_tb -o build/core $(RTL) src/jane_core.sv test/core_tb.sv
+	PYTHONPATH=experiments/isa python3 -B test/core_vectors.py > build/core.vec
+	vvp build/core

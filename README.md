@@ -24,7 +24,7 @@ Run `python3 experiments/schedules.py` for the timing study. It checks ideal SPI
 
 The [memory experiment](experiments/word_store.sv) mapped a 256×16 flip-flop store to 10,770 cells in an IHP library. Its cell area was 11.56 times the bare SRAM footprint. See the [reproduction steps](docs/physical.md#measured-storage-cost) for the comparison limits.
 
-The [decoder](src/jane_decode.sv) and [execution datapath](src/jane_execute.sv) implement one ISA 1.1 opportunity. Run `make rtl` for lint, synthesis checks, formal properties and model comparisons. Integrated processor control, the board interface and physical closure remain in progress. Base shuttle integration on the [official template](https://github.com/TinyTapeout/ttihp-verilog-template).
+The [SystemVerilog core](src/jane_core.sv) implements the four-context pipeline and exclusive fast path with external memory and FIFO interfaces. Run `make core` for cycle comparisons. The [decoder](src/jane_decode.sv) and [execution datapath](src/jane_execute.sv) implement one ISA 1.1 opportunity. Run `make rtl` for lint, synthesis checks, formal properties and model comparisons. Memory and FIFO integration, the board interface and physical closure remain in progress. Base shuttle integration on the [official template](https://github.com/TinyTapeout/ttihp-verilog-template).
 
 ## Development
 
