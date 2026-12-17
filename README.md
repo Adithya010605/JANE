@@ -24,7 +24,7 @@ Run `python3 experiments/schedules.py` for the timing study. It checks ideal SPI
 
 The [memory experiment](experiments/word_store.sv) mapped a 256×16 flip-flop store to 10,770 cells in an IHP library. Its cell area was 11.56 times the bare SRAM footprint. See the [reproduction steps](docs/physical.md#measured-storage-cost) for the comparison limits.
 
-This repository currently contains planning and feasibility experiments. A small experimental assembler and protocol kernels are available. The RTL processor, production toolchain, complete firmware, formal proofs and full GDS run are future work. Start the implementation from the [official template](https://github.com/TinyTapeout/ttihp-verilog-template), preserving these notes. Keep the public submission requirements and deadline in the [competition FAQ](https://blog.janestreet.com/protocol-emulator-asic-competition/#faq) as the authority.
+The [decoder](src/jane_decode.sv) and [execution datapath](src/jane_execute.sv) implement one ISA 1.1 opportunity. Run `make rtl` for lint, synthesis checks, formal properties and model comparisons. Integrated processor control, the board interface and physical closure remain in progress. Base shuttle integration on the [official template](https://github.com/TinyTapeout/ttihp-verilog-template).
 
 ## Development
 

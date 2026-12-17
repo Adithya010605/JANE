@@ -1,0 +1,4 @@
+read_verilog -formal -sv src/jane_decode.sv src/jane_execute.sv formal/execute.sv
+prep -top execute_properties -flatten
+chformal -lower
+sat -prove-asserts -verify

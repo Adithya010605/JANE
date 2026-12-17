@@ -56,3 +56,9 @@ The [deadline](https://blog.janestreet.com/protocol-emulator-asic-competition/) 
 **Cut order** — USB/Ethernet, extra trace hardware, extra target roles, high-rate SPI and larger queues. Retain reprogrammability, a working loader, documented tools, core protocols, safety checks and a passing physical flow. If the 60 MHz run fails, retime firmware for the passing clock and rerun the complete suite.
 
 **Writing the entry.** Show exactly how to add a protocol, include measured limits and a failing case that shaped the design. Separate simulated, FPGA, routed and silicon results. Document AI-assisted research, planning and experiment generation here, then track subsequent use, human review and independent tests. Never claim an unrun test or formal proof.
+
+## Execution datapath regression
+
+Run `make rtl`. [Deterministic vectors](../test/vectors.py) cover every 16-bit word twice, once per bit order, comparing the [RTL](../src/jane_execute.sv) against the Python model in Icarus. The vectors vary registers, pin state and queue flags and include PC overflow. This exhausts encodings, not all operand states. [Yosys SAT assertions](../formal/execute.sv) independently check FIFO strobes, blocking conditions, HALT, fall-through carry and suppression of effects on fault or stall for arbitrary inputs.
+
+The combinational module operates only on an eligible opportunity. Its caller gates all effects on validity, handles delay countdown and enforces safe pin states on fault/stop. Registers pack X in the low byte, followed by Y, TX and RX. Retain the ninth PC bit until the next address validity check.

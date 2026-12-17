@@ -16,3 +16,16 @@ experiments:
 
 verify-staged:
 	./scripts/verify-staged
+
+RTL := src/jane_decode.sv src/jane_execute.sv
+
+.PHONY: rtl
+verify: rtl
+rtl:
+	mkdir -p build
+	verilator --lint-only -Wall --top-module jane_execute $(RTL)
+	yosys -q -p 'read_verilog -sv $(RTL); synth -top jane_execute; check -assert'
+	yosys -q formal/execute.ys
+	iverilog -g2012 -Wall -s execute_tb -o build/execute $(RTL) test/execute_tb.sv
+	PYTHONPATH=experiments/isa python3 -B test/vectors.py > build/execute.vec
+	vvp build/execute
