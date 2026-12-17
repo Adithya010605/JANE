@@ -5,8 +5,14 @@ module host_tb;
     reg [7:0] external_pins=0;
     wire [7:0] out, pad, oe;
     always #5 clk=~clk;
+    reg buses=0, ack_low=0, stretch=0, miso=0;
+    wire sda = !(oe[0] || ack_low);
+    wire scl = !(oe[1] || stretch);
+    wire [7:0] inputs = buses ? {5'b0,miso,scl,sda} : external_pins;
+    always @(negedge clk)
+        if (buses && (pad[1:0] !== 0 || oe[7:2] !== 0)) $fatal(1,"unsafe bus drive");
     tt_um_jane dut(.clk(clk),.rst_n(rst_n),.ena(ena),
-        .ui_in({5'b0,mosi,sck,cs}),.uo_out(out),.uio_in(external_pins),
+        .ui_in({5'b0,mosi,sck,cs}),.uo_out(out),.uio_in(inputs),
         .uio_out(pad),.uio_oe(oe));
     reg [31:0] response;
     task frame(input [31:0] word, input integer bits);
@@ -29,10 +35,13 @@ module host_tb;
         end
     endtask
     localparam [31:0] ERR=32'h80000000;
+    integer i, j;
+    reg [7:0] spi_rx, address;
+    reg [7:0] spi_reply=8'h39;
     integer fd, compare, bit_id, cycle;
     reg [31:0] request, expected;
     initial begin
-        #3000000;
+        #6000000;
         $fatal(1,"host timeout");
     end
     initial begin
@@ -114,6 +123,60 @@ module host_tb;
             end
         join
         $display("PASS: host driver transcript and 5200 UART pin cycles");
+        rst_n=0; #100; rst_n=1; #100; buses=1;
+        fd=$fopen("build/buses.spi","r");
+        if (!fd) $fatal(1,"no bus transcript");
+        while ($fscanf(fd,"%h %h %d",request,expected,compare)==3) begin
+            frame(request,32);
+            if (compare==1 && response!==expected) $fatal(1,"bus setup");
+        end
+        $fclose(fd);
+        fork
+            check_cmd(32'h40000000,0);
+            begin
+                @(negedge out[3]);
+                if (out[4]!==0) $fatal(1,"SPI polarity");
+                for (i=7;i>=0;i=i-1) begin
+                    miso=spi_reply[i];
+                    @(posedge out[4]);
+                    if (out[3]!==0) $fatal(1,"SPI select");
+                    spi_rx[i]=out[2];
+                    @(negedge out[4]);
+                end
+                @(posedge out[3]);
+                if (spi_rx!==8'h96) $fatal(1,"SPI MOSI %h",spi_rx);
+            end
+            begin
+                @(negedge sda);
+                if (!scl || out[3]!==0) $fatal(1,"expected concurrent START scl=%b out=%h oe=%h",scl,out,oe);
+                for (j=7;j>=0;j=j-1) begin
+                    @(negedge scl);
+                    if (j==5) begin
+                        stretch=1;
+                        wait (!oe[1]);
+                        repeat (96) begin
+                            @(negedge clk);
+                            if (oe[1]) $fatal(1,"ignored stretch");
+                        end
+                        stretch=0;
+                    end
+                    @(posedge scl); address[j]=sda;
+                end
+                if (address!==8'ha4) $fatal(1,"I2C address %h",address);
+                @(negedge scl); ack_low=1;
+                @(posedge scl);
+                if (oe[0]!==0) $fatal(1,"SDA driven during ACK");
+                @(negedge scl); ack_low=0;
+                @(posedge scl);
+                if (sda!==0) $fatal(1,"STOP setup");
+                @(posedge sda);
+                if (!scl) $fatal(1,"STOP");
+            end
+        join
+        check_cmd(32'h80000000,32'h39);
+        check_cmd(32'h80010000,0);
+        check_cmd(32'h50000000,0);
+        $display("PASS: concurrent SPI full duplex and I2C address, stretch, ACK, STOP");
         $finish;
     end
 endmodule

@@ -25,6 +25,9 @@ module jane_core (
     reg [31:0] regs [0:3], feedback [0:3];
     reg [11:0] countdown [0:3];
     reg [3:0] latch [0:3], drive [0:3];
+    // Register effective enables so a simultaneous latch/direction update
+    // cannot briefly pull a released open-drain bus low on launch.
+    reg [3:0] enabled [0:3];
     reg [15:0] sync1, sync2;
     reg [1:0] issue, address_id, read_id, ir_id;
     reg [2:0] valid;
@@ -60,7 +63,7 @@ module jane_core (
     for (genvar g=0; g<4; g=g+1) begin : outputs
         wire [3:0] od = open_drain[g*4 +: 4];
         assign data[g*4 +: 4] = (running[g] ? latch[g] : idle[g*4 +: 4]) & ~od;
-        assign oe[g*4 +: 4] = running[g] ? drive[g] & ~(od & latch[g]) : 4'b0;
+        assign oe[g*4 +: 4] = enabled[g];
     end
 
     integer i;
@@ -82,6 +85,8 @@ module jane_core (
                 feedback[i] <= rst_n ? seeds[i*32 +: 32] : 0;
                 latch[i] <= rst_n ? idle[i*4 +: 4] : 0;
                 drive[i] <= rst_n ? permissions[i*4 +: 4] : 0;
+                enabled[i] <= (rst_n && !abort_i && start && contexts[i] && (!fast || i==0))
+                    ? permissions[i*4 +: 4] & ~(idle[i*4 +: 4] & open_drain[i*4 +: 4]) : 0;
                 countdown[i] <= 0;
             end
         end else begin
@@ -101,6 +106,7 @@ module jane_core (
                 if (countdown[id] != 0)
                     countdown[id] <= countdown[id] - 12'd1;
                 else if (invalid_pc || fault) begin
+                    enabled[id] <= 0;
                     faults[id] <= 1;
                     running[id] <= 0;
                 end else if (!stall) begin
@@ -110,6 +116,7 @@ module jane_core (
                     feedback[id] <= next_state;
                     latch[id] <= next_latch;
                     drive[id] <= next_drive;
+                    enabled[id] <= halt ? 0 : next_drive & ~(next_latch & open_drain[id*4 +: 4]);
                     countdown[id] <= delay_slots;
                 end
             end
