@@ -13,3 +13,7 @@ __pycache__/
 *.vcd
 *.fst
 abc.history
+/src/user_config.json
+/src/config_merged.json
+/tt_submission/
+/src/runs/

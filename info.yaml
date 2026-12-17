@@ -1,0 +1,47 @@
+project:
+  title: Jane programmable protocol emulator
+  author: Jane contributors
+  discord: ''
+  description: Four programmable timing contexts with a shared instruction SRAM and
+    a fast execution mode
+  language: SystemVerilog
+  clock_hz: 60000000
+  tiles: 8x4
+  top_module: tt_um_jane
+  source_files:
+  - sram_bb.v
+  - jane_core.sv
+  - jane_decode.sv
+  - jane_execute.sv
+  - jane_fifo.sv
+  - jane_host.sv
+  - jane_packet.sv
+  - jane_sram.sv
+  - jane_system.sv
+  - tt_um_jane.sv
+pinout:
+  ui[0]: Host CS_n
+  ui[1]: Host SCK
+  ui[2]: Host MOSI
+  ui[3]: Programmable ui[3]
+  ui[4]: Programmable ui[4]
+  ui[5]: Programmable ui[5]
+  ui[6]: Programmable ui[6]
+  ui[7]: Programmable ui[7]
+  uo[0]: Host MISO
+  uo[1]: Stopped
+  uo[2]: Programmable uo[2]
+  uo[3]: Programmable uo[3]
+  uo[4]: Programmable uo[4]
+  uo[5]: Programmable uo[5]
+  uo[6]: Programmable uo[6]
+  uo[7]: Programmable uo[7]
+  uio[0]: Programmable uio[0]
+  uio[1]: Programmable uio[1]
+  uio[2]: Programmable uio[2]
+  uio[3]: Programmable uio[3]
+  uio[4]: Programmable uio[4]
+  uio[5]: Programmable uio[5]
+  uio[6]: Programmable uio[6]
+  uio[7]: Programmable uio[7]
+yaml_version: 6

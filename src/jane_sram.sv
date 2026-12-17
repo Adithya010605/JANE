@@ -16,7 +16,8 @@ module jane_sram #(parameter integer AW=8) (
     .A_BIST_DIN(16'b0), .A_BIST_BM(16'b0)
     if (AW == 8) begin : program_store
         RM_IHPSG13_1P_256x16_c2_bm_bist ram (`JANE_RAM_PORTS);
-    end else if (AW == 10) begin : packet_store
+    end
+    if (AW == 10) begin : packet_store
         RM_IHPSG13_1P_1024x16_c2_bm_bist ram (`JANE_RAM_PORTS);
     end
 `undef JANE_RAM_PORTS

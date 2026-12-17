@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(git rev-parse --show-toplevel)"
+libs="${PDK_ROOT:?Set PDK_ROOT to the directory containing ihp-sg13cmos5l}/ihp-sg13cmos5l/libs.ref"
+sram="$libs/sg13cmos5l_sram/verilog"
+netlist=${1:-runs/wokwi/final/nl/tt_um_jane.nl.v}
+make host-image
+iverilog -g2012 -DFUNCTIONAL -DSIM -s host_tb -o build/host-gates \
+    "$libs"/sg13cmos5l_stdcell/verilog/sg13cmos5l_{udp,stdcell}.v \
+    "$sram"/RM_IHPSG13_1P_{256,1024}x16_c2_bm_bist.v \
+    "$sram/RM_IHPSG13_1P_core_behavioral_bm_bist.v" "$netlist" test/host_tb.sv
+vvp -N build/host-gates

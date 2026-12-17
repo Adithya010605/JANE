@@ -79,3 +79,8 @@ host: host-image
 	iverilog -g2012 -s host_tb -o build/host $(BOARD) test/host_tb.sv
 	vvp -N build/host
 	yosys -q -p 'read_verilog -sv $(BOARD); hierarchy -check -top tt_um_jane; proc; memory -nomap; check -assert'
+
+.PHONY: layout-check
+verify: layout-check
+layout-check:
+	python3 -B scripts/check-layout.py

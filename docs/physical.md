@@ -1,5 +1,7 @@
 # Physical design and closure plan
 
+See the [routed 60 MHz experiment](implementation.md) for the latest two-SRAM floorplan, extracted timing and open sign-off items. The original estimates below are retained for comparison.
+
 ## Geometry and flow
 
 The [competition FAQ](https://blog.janestreet.com/protocol-emulator-asic-competition/#faq) gives about 1 mm² and 32K cells as estimates. The [CMOS5L tile file inspected](https://github.com/TinyTapeout/tt-support-tools/blob/a329b99ef7e38e8c7953c06e2a02fb94bf67dbdd/tech/ihp-sg13cmos5l/tile_sizes.yaml) gives **1724.16 × 710.64 µm = 1.225257 mm²** for 8×4. Multiplying the 1×1 dimensions by 32 misses space between tiles. Trust the generated DEF and core rows for placement. Neither number is a guaranteed cell budget.

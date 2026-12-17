@@ -1,0 +1,37 @@
+#!/usr/bin/env bash
+# A pre-layout diagnostic only. Preserve negative slack in the report.
+set -euo pipefail
+cd "$(git rev-parse --show-toplevel)"
+mkdir -p build/sta
+cd build/sta
+base=https://raw.githubusercontent.com/IHP-GmbH/IHP-Open-PDK/5f23aff571cb29c668955e32656835bf797b6208
+fetch_lib() {
+    if [[ ! -f $1 ]]; then
+        curl --retry 3 --retry-all-errors -fsSL "$base/$2" -o "$1.part"
+        echo "$3  $1.part" | sha256sum --check
+        mv "$1.part" "$1"
+    fi
+    echo "$3  $1" | sha256sum --check
+}
+fetch_lib typ.lib ihp-sg13cmos5l/libs.ref/sg13cmos5l_stdcell/lib/sg13cmos5l_stdcell_typ_1p20V_25C.lib \
+    34163f3e7de9f854afac57332ba06f1739b78e7ac35660a8a5ddd39c570124ad
+fetch_lib 256.lib ihp-sg13g2/libs.ref/sg13g2_sram/lib/RM_IHPSG13_1P_256x16_c2_bm_bist_typ_1p20V_25C.lib \
+    6f4cca1ed508f879a35bdc15a9de2d027f81ec0eeec0d6c8ab27d05f5edad445
+fetch_lib 1024.lib ihp-sg13g2/libs.ref/sg13g2_sram/lib/RM_IHPSG13_1P_1024x16_c2_bm_bist_typ_1p20V_25C.lib \
+    af68a5c69ee9210504dc625717ccb6a315a958f0452450536a0c4674266fd691
+yosys -l map.log -q -p 'read_verilog -sv -DJANE_IHP ../../src/*.sv ../../src/sram_bb.v;
+    synth -flatten -top tt_um_jane -noabc;
+    read_liberty -lib -ignore_miss_func typ.lib;
+    dfflibmap -liberty typ.lib; abc -liberty typ.lib; clean; check -assert;
+    stat -liberty typ.lib; write_verilog -noattr -noexpr board.v'
+grep 'Chip area' map.log
+cp ../../physical/screen.tcl .
+if command -v sta >/dev/null; then
+    sta -exit screen.tcl
+else
+    docker run --rm -v "$PWD:/data:ro" -w /data \
+        openroad/orfs@sha256:48c284fd6b24ee05fc9f0e515705fd8dc1a577938691881055a91676dc37e08f \
+        /OpenROAD-flow-scripts/tools/install/OpenROAD/bin/sta -exit screen.tcl
+fi | tee timing.log
+grep -q 'slack (' timing.log
+! grep -q '^Error:' timing.log || exit 1
