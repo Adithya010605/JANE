@@ -58,8 +58,24 @@ memory: images
 	iverilog -g2012 -s system_tb -o build/system $(SYSTEM) test/system_tb.sv
 	vvp -N build/system
 
-ihp: images
+ihp: images host-image
 	./scripts/ihp-models "$(IHP_MODELS)"
 	iverilog -g2012 -DJANE_IHP -DFUNCTIONAL -DSIM -s system_tb -o build/system-ihp $(SYSTEM) test/system_tb.sv $(IHP_RAM) $(IHP_MODELS)/RM_IHPSG13_1P_core_behavioral_bm_bist.v
 	vvp -N build/system-ihp
 	yosys -q -p 'read_verilog -lib -DSYNTHESIS -DFUNCTIONAL -DSIM $(IHP_RAM); read_verilog -sv -DJANE_IHP $(SYSTEM); synth -top jane_system; check -assert'
+	iverilog -g2012 -DJANE_IHP -DFUNCTIONAL -DSIM -s host_tb -o build/host-ihp $(BOARD) test/host_tb.sv $(IHP_RAM) $(IHP_MODELS)/RM_IHPSG13_1P_core_behavioral_bm_bist.v
+	vvp -N build/host-ihp
+
+BOARD := $(SYSTEM) src/jane_host.sv src/tt_um_jane.sv
+.PHONY: host
+verify: host
+.PHONY: host-image
+host-image:
+	mkdir -p build
+	PYTHONPATH=experiments/isa:host python3 -B test/host_image.py
+
+host: host-image
+	verilator --lint-only -Wall --top-module tt_um_jane $(BOARD)
+	iverilog -g2012 -s host_tb -o build/host $(BOARD) test/host_tb.sv
+	vvp -N build/host
+	yosys -q -p 'read_verilog -sv $(BOARD); hierarchy -check -top tt_um_jane; proc; memory -nomap; check -assert'

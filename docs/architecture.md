@@ -42,7 +42,7 @@ See the [ISA 1.1 specification](isa.md) for the current bit assignments, instruc
 
 ## Host and board
 
-Start with the [ETR board](https://tinytapeout.com/specs/pcb-etr/) RP2350 or a bench controller. Suggested slow, synchronous-to-core implementation of an external SPI-like mode-0 loader, with asynchronous pins oversampled by the core. Use ui[0..2] for CS_n, SCK, MOSI and uo[0..1] for MISO and ready/error indication. Start at 1 MHz, require CS lead/trail margins, sample on detected rising edges and change MISO on detected falling edges. Measure setup and hold including the board path. This fixed management port only transfers commands and data.
+The [board interface](host.md) implements an oversampled mode-0 management port. The following example reserves pins for four concurrent contexts.
 
 | Context | Demonstration mapping | Notes |
 |---|---|---|
@@ -53,7 +53,7 @@ Start with the [ETR board](https://tinytapeout.com/specs/pcb-etr/) RP2350 or a b
 
 Leave ui[5..7], uo[6..7] and uio[2..7] free for new programs or debug. Check the [board pinouts](https://tinytapeout.com/specs/pinouts/) before wiring and document any adapter. The core uses 1.2 V, the board exposes 3.3 V digital I/O. Check external voltage compatibility.
 
-**Loader contract.** CS frames command, address/context, length and payload bytes. Transfer 16-bit words low byte first. Accept complete bytes only and reject out-of-range bursts. Give each stopped image a sequential committed-word count wide enough for 256. Invalidate on a failed load. RESET → STOPPED → LOAD from address zero → readback compare on host → CONFIG → prefill queues → RUN. Validate entry points, guard fetches outside loaded length and lock program writes and mapping until stopped. HALT/abort flushes tags. Support status, FIFO burst read/write and abort during RUN. Never let a host command take an instruction slot. Reload after deselection or power loss.
+**Loader contract.** Use one 32-bit request per CS assertion and collect the reply in the following frame. Load from address zero and verify the complete image before launch. An interrupted load leaves the accepted prefix valid. Reconfigure after reset or deselection. See the [register map](host.md) for commands and timing.
 
 **Throughput limit.** At 1 MHz even a perfect serial host moves at most 125 kB/s each direction before headers. A continuous 1.25 MHz SPI stream needs 156.25 kB/s each direction. Four bytes last 25.6 µs. Demonstrate preloaded short transactions and report inter-transaction gaps. Measure real host service time and sustained bandwidth. For continuous streams evaluate a faster tested port, autonomous generated data or a separate buffered data SRAM. No shared-port DMA that steals instruction fetches.
 

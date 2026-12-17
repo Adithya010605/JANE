@@ -1,6 +1,6 @@
 # Program loading and packet transfers
 
-[jane_system](../src/jane_system.sv) is the internal synchronous interface. A board adapter still needs to serialize commands, enforce pin ownership and hold configuration steady until all contexts and the packet engine stop. Reset invalidates all three stores and clears queues without resetting SRAM cells.
+[jane_system](../src/jane_system.sv) is the internal synchronous interface. The [board adapter](host.md) serializes commands, enforces pin ownership and holds configuration steady until all contexts and the packet engine stop. Reset invalidates all three stores and clears queues without resetting SRAM cells.
 
 | Bank | Words × bits | Purpose |
 | --- | --- | --- |
