@@ -4,9 +4,10 @@
 
 | Bank | Words × bits | Purpose |
 | --- | --- | --- |
-| 0 | 256 × 16 | Registered normal-mode instruction fetch |
+| 0 | 256 × 16 | Broadcast writes and primary instruction readback |
 | 1 | 32 × 16 | Combinational fast-mode instruction fetch for context zero |
 | 2 | 1024 × 16 | Packet staging, low byte first |
+| 3 | 256 × 16 | V2-A read-only mirror of bank 0, same initialized prefix |
 
 ## Host sequence
 
@@ -17,7 +18,7 @@
 5. Check `faults`, `short_transfer`, `count` and `packet_done`. Count measures bytes crossing the FIFO boundary. TX completion can precede the final wire transition. Capture drains remaining queued bytes after a normal halt. An early stop or fault can leave a short transfer. Only complete words and the zero-padded final byte of a successful odd capture are readable. An incomplete low byte is lost on early termination.
 6. Wait for both `running` and `packet_busy` to clear before memory access. Abort stops execution and clears transfer status while retaining queued data and committed memory. Flush before retrying from a clean queue state.
 
-## Evidence and limits
+## V1 evidence and limits
 
 Run `make memory` and `make ihp`. The latter needs curl and sha256sum on first use. For an isolated precommit check including the macro models run
 ```sh

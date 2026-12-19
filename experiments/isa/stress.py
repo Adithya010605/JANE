@@ -7,9 +7,14 @@ from draft import assemble
 from engine import Engine
 
 root = Path(__file__).parent
-code = {
-    p.stem: [v for v, _ in assemble(p.read_text(), 64)] for p in root.rglob("*.asm")
-}
+# Slot counts in this suite belong to V1. Never shadow a kernel with a
+# retimed variant that happens to share its filename.
+code = {}
+for directory in (root, root / "kernels", root / "transactions"):
+    for path in sorted(directory.glob("*.asm")):
+        if path.stem in code:
+            raise ValueError(f"duplicate kernel: {path}")
+        code[path.stem] = [v for v, _ in assemble(path.read_text(), 64)]
 rng = Random(20270118)
 
 

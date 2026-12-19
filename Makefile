@@ -84,3 +84,8 @@ host: host-image
 verify: layout-check
 layout-check:
 	python3 -B scripts/check-layout.py
+
+.PHONY: compare-schedules
+verify: compare-schedules
+compare-schedules:
+	PYTHONPATH=experiments/isa python3 -B test/compare_schedules.py

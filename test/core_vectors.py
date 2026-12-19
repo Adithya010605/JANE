@@ -1,7 +1,9 @@
 """Compare scheduler timing with Machine, using a fixed-latency memory boundary."""
 
+from pathlib import Path
 from random import Random
 
+from draft import assemble
 from machine import Machine
 from stress import code
 from vectors import pack
@@ -9,6 +11,8 @@ from vectors import pack
 
 def scenarios():
     yield [0x9000, 0xBE00, 0xA000, 0x7000], (0, 0, 0, 0), 0, 4000, -1
+    for path in sorted(Path("experiments/isa/v2a").glob("*.asm")):
+        yield [w for w, _ in assemble(path.read_text())], (0, 0, 0, 0), 0, 5400, -1
     for name, image in sorted(code.items()):
         for fast in (0, 1):
             if fast and len(image) > 32:

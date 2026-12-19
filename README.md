@@ -1,8 +1,10 @@
-# A programmable protocol emulator for Tiny Tapeout
+# Jane V2-A dual barrel protocol emulator
 
-Architecture selection • 17 December 2026 • IHP SG13CMOS5L • 8×4
+IHP SG13CMOS5L • Tiny Tapeout 8×4 • SystemVerilog • ISA 1.1
 
-The selected architecture uses **one small SystemVerilog processor with four independent program counters**. In normal mode each thread gets every fourth clock, even when its neighbors wait. Fast mode runs one context exclusively from 32 local words. A 256×16 SRAM holds the normal image and a separate 2 KiB buffer stages packets. Start by running UART TX, UART RX, SPI controller and I²C controller together. A single clock and a fixed schedule make it possible to explain exactly when a pin changes.
+Two engines each alternate between two contexts. Mirrored instruction SRAMs allow two independent fetches every clock. At 60 MHz each normal context has 30 million slots per second. Exclusive fast mode gives context 0 every clock.
+
+Start with the [V2-A architecture and comparison](docs/v2a.md), [retimed examples](experiments/isa/v2a) and [host interface](docs/host.md). Run `make compare-schedules` for V1 versus V2-A. The `baseline-v1` tag preserves the original implementation. Earlier design studies and sign-off reports describe V1 unless explicitly marked V2-A.
 
 **The demonstration worth building** is a faulty device you can reprogram. Load a normal I²C target, reload it to stretch SCL on just the third byte, then have it NACK a selected transfer. Show the observed bus trace alongside the assembler's predicted trace. Keep an unrelated UART transmitting during the fault. After freezing RTL, add a user-defined pulse-width link with a delayed response, using only the assembler and host loader. Publish the same netlist hash for both demos. Target mode and trace capture are stretch work. The firmware-only pulse link and an externally captured trace are the lower-risk demonstration.
 
@@ -20,13 +22,13 @@ The selected architecture uses **one small SystemVerilog processor with four ind
 
 ## What has evidence today
 
-Run `python3 experiments/schedules.py` for the timing study. It checks ideal SPI edges, UART sample positions and I²C clock intervals. At 60 MHz, the proposed schedule allows 130 thread slots per 115200-baud bit, 6 per half-period at 1.25 MHz SPI, and 38 per Fast-mode I²C bit before extra stretching. These are design targets. Board delays and actual instruction paths still need verification.
+Run `python3 experiments/schedules.py` for the V1 timing study. It checks ideal SPI edges, UART sample positions and I²C clock intervals. At 60 MHz, the proposed schedule allows 130 thread slots per 115200-baud bit, 6 per half-period at 1.25 MHz SPI, and 38 per Fast-mode I²C bit before extra stretching. These are design targets. Board delays and actual instruction paths still need verification.
 
 The [memory experiment](experiments/word_store.sv) mapped a 256×16 flip-flop store to 10,770 cells in an IHP library. Its cell area was 11.56 times the bare SRAM footprint. See the [reproduction steps](docs/physical.md#measured-storage-cost) for the comparison limits.
 
-The [SystemVerilog core](src/jane_core.sv) implements the four-context pipeline and exclusive fast path with external memory and FIFO interfaces. Run `make core` for cycle comparisons. The [decoder](src/jane_decode.sv) and [execution datapath](src/jane_execute.sv) implement one ISA 1.1 opportunity. Run `make rtl` for lint, synthesis checks, formal properties and model comparisons. The [integrated system](docs/memory.md) adds program and packet SRAM, a fast store and eight byte queues. Run `make memory` for portable tests or `make ihp` to fetch checksum-pinned IHP behavioral models and test the macro configuration. Run `make host` for the [SPI loader, programmable pin routing and UART pin test](docs/host.md). See the [CMOS5L implementation](docs/implementation.md) for the 8×4 floorplan, extracted 60 MHz timing and sign-off checks. Base shuttle integration on the [official template](https://github.com/TinyTapeout/ttihp-verilog-template).
+The [SystemVerilog core](src/jane_core.sv) implements two dual-context engines and exclusive fast path with external memory and FIFO interfaces. Run `make core` for cycle comparisons. The [decoder](src/jane_decode.sv) and [execution datapath](src/jane_execute.sv) implement one ISA 1.1 opportunity. Run `make rtl` for lint, synthesis checks, formal properties and model comparisons. The [integrated system](docs/memory.md) adds program and packet SRAM, a fast store and eight byte queues. Run `make memory` for portable tests or `make ihp` to fetch checksum-pinned IHP behavioral models and test the macro configuration. Run `make host` for the [SPI loader, programmable pin routing and UART pin test](docs/host.md). See the [CMOS5L implementation](docs/implementation.md) for the 8×4 floorplan, extracted 60 MHz timing and sign-off checks. Base shuttle integration on the [official template](https://github.com/TinyTapeout/ttihp-verilog-template).
 
-The 60 MHz baseline passed local LVS and all 10 Tiny Tapeout prechecks. See the [physical benchmark](docs/signoff.md) for the exact artifact hashes, SDF limitations and repeatable comparisons.
+The V1 60 MHz baseline passed local LVS and all 10 Tiny Tapeout prechecks. See the [physical benchmark](docs/signoff.md) for the exact artifact hashes, SDF limitations and repeatable comparisons.
 
 ## Development
 

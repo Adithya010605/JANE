@@ -1,5 +1,7 @@
 # Selected architecture and programming contract
 
+> Historical V1 document. See [V2-A](v2a.md) for this branch. Use the `baseline-v1` checkout to reproduce V1.
+
 **Normal mode** — a digital, single-clock SystemVerilog design, four hardware contexts and one 16-bit instruction path. Use a synthesizable subset accepted by Yosys, Verilator and Icarus. Keep assertions in verification wrappers where frontend support differs. Use Python for the assembler, model, host tools and cocotb. Hardcaml is optional in the competition and unnecessary here.
 
 **Fast mode** — while stopped, select one exclusive context with a preloaded 32×16 combinational instruction store. Bypass registered SRAM fetch. Commit one instruction per clock, including branches. Other contexts stay stopped. No misses or live mode changes. The physical acceptance test is timing closure on the local PC → instruction → branch/IO → register path. [Architecture decision and evidence](links.md) covers the separate 2 KiB packet store, service requirements and scope. The four-stage diagram and slot timing below describe normal mode only.

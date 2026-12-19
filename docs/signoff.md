@@ -1,5 +1,7 @@
 # Physical benchmark for c08a18c
 
+> Historical V1 document. See [V2-A](v2a.md) for this branch. Use the `baseline-v1` checkout to reproduce V1.
+
 The [baseline](../benchmarks/c08a18c.json) identifies the GDS, LEF and final unpowered gate netlist by SHA-256. It covers the dual-SRAM design at 16.666 ns. The [implementation notes](implementation.md) describe the four routing experiments and tools. No RTL or layout changes were made for this measurement.
 
 ## Local Tiny Tapeout precheck

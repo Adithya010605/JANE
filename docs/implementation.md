@@ -1,5 +1,7 @@
 # CMOS5L physical implementation
 
+> Historical V1 document. See [V2-A](v2a.md) for this branch. Use the `baseline-v1` checkout to reproduce V1.
+
 The [manifest](../info.yaml) requests the 8×4 slot. The [configuration](../src/config.json) targets 16.666 ns and selects JANE_IHP for both single-port memories. Both use FS orientation with signal pins facing into the tile. Coordinates are measured in µm.
 
 | Instance under system_i | Lower left | Width × height |

@@ -11,7 +11,7 @@ parser.add_argument("corner", choices=("fast", "typ", "slow"))
 args = parser.parse_args()
 corner = args.corner
 delay = {"fast": "min", "typ": "typ", "slow": "max"}[corner]
-out = Path("build/signoff") / corner
+out = Path("build/signoff") / args.final.parent.name / corner
 out.mkdir(parents=True, exist_ok=True)
 (source,) = (args.final / "sdf").glob(f"nom_{corner}_*/*.sdf")
 raw = source.read_text()
