@@ -54,6 +54,8 @@ The typical power estimates use default activity without a workload trace. The v
 
 Magic reported 76 Metal4 obstruction overlaps. The [geometry audit](../scripts/check-overlaps.py) located 24 inside each instruction macro and 28 inside the packet macro. No marker intersected macro Metal4 drawing geometry. Preserve the original markers for review.
 
+All 10 local Tiny Tapeout checks passed, including the full KLayout SG13CMOS5L DRC. The [original precheck report](../benchmarks/c3b910c-precheck.xml) covers the GDS, LEF and netlist identified by the benchmark hashes.
+
 ### Gate-level findings
 
 The initial mapped design returned unknown bits on the first FIFO echo. Tracing the TX pointer back to the delay counter exposed unknown state during reset with unread SRAM outputs. V2-A now presents a NOP to decode on invalid fetches. No SRAM contents are assumed at reset. The corrected synthesis and final routed netlists both passed the complete zero-delay host replay with the IHP models.

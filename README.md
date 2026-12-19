@@ -28,6 +28,8 @@ The [memory experiment](experiments/word_store.sv) mapped a 256×16 flip-flop st
 
 The [SystemVerilog core](src/jane_core.sv) implements two dual-context engines and exclusive fast path with external memory and FIFO interfaces. Run `make core` for cycle comparisons. The [decoder](src/jane_decode.sv) and [execution datapath](src/jane_execute.sv) implement one ISA 1.1 opportunity. Run `make rtl` for lint, synthesis checks, formal properties and model comparisons. The [integrated system](docs/memory.md) adds program and packet SRAM, a fast store and eight byte queues. Run `make memory` for portable tests or `make ihp` to fetch checksum-pinned IHP behavioral models and test the macro configuration. Run `make host` for the [SPI loader, programmable pin routing and UART pin test](docs/host.md). See the [V2-A physical comparison](docs/v2a.md#physical-comparison) for the 8×4 floorplan, extracted 60 MHz timing and sign-off checks. Base shuttle integration on the [official template](https://github.com/TinyTapeout/ttihp-verilog-template).
 
+V2-A closed timing at 60 MHz, passed LVS and passed [all 10 local prechecks](benchmarks/c3b910c-precheck.xml). See the [V2-A results](docs/v2a.md#physical-comparison) for the tradeoffs.
+
 The V1 60 MHz baseline passed local LVS and all 10 Tiny Tapeout prechecks. See the [physical benchmark](docs/signoff.md) for the exact artifact hashes, SDF limitations and repeatable comparisons.
 
 ## Development
