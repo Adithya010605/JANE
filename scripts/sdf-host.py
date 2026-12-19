@@ -28,7 +28,7 @@ if corner == "typ":
 scalar = "".join(line for line in top.splitlines(True)
                  if "INTERCONNECT" not in line or ("[" not in line and "\\" not in line))
 kept = [cell for cell in cells if '(CELLTYPE "sg13cmos5l_' in cell]
-if len(cells) - len(kept) != 2 or not all("RM_IHPSG13" in cell for cell in cells if 'sg13cmos5l_' not in cell):
+if len(cells) - len(kept) != 3 or not all("RM_IHPSG13" in cell for cell in cells if 'sg13cmos5l_' not in cell):
     raise ValueError("unexpected missing macro or extra cell type")
 annotated = head + " (CELL\n" + scalar + "".join(" (CELL\n" + cell for cell in kept)
 sdf = out / "scalar.sdf"
