@@ -34,7 +34,6 @@ module jane_system (
     wire [7:0] dma_byte;
     reg [8:0] normal_len, fast_len;
     reg [10:0] packet_words;
-    wire [8:0] length = fast ? fast_len : normal_len;
     wire [3:0] bad_entry;
     wire stopped = !(|running) && !packet_busy;
     wire cfg_ok = rst_n && !abort_i && stopped;
@@ -45,7 +44,7 @@ module jane_system (
     wire burst_ok = size == 0 || (contexts[owner] && size <= 2048 &&
         (capture ? rx_empty[owner] : (tx_empty[owner] && size <= available)));
     assign start_ready = cfg_ok && !flush && !mem_req && |contexts &&
-        (!fast || contexts == 1) && !(|bad_entry) && burst_ok;
+        (!fast || contexts[1:0] == 2'b01) && !(|bad_entry) && burst_ok;
     wire launch = start && start_ready;
 
     // Each load starts at zero and appends contiguous words. Reads beyond
@@ -96,7 +95,7 @@ module jane_system (
         .din(wdata), .dout(imem_word[15:0])
     );
     jane_sram replica_ram (
-        .clk(clk), .en((!fast && |running[3:2]) || (write_ok && bank==0) ||
+        .clk(clk), .en((|running[3:2]) || (write_ok && bank==0) ||
                        (access_ok && bank==3)),
         .we(write_ok && bank==0), .addr(stopped ? addr[7:0] : imem_addr[15:8]),
         .din(wdata), .dout(imem_word[31:16])
@@ -122,7 +121,8 @@ module jane_system (
     assign can_pop = host_ok && !rx_empty[host_id] && !(owns && capture);
     assign host_head = rx_heads[host_id*8 +: 8];
     for (genvar i=0; i<4; i=i+1) begin : queues
-        assign bad_entry[i] = contexts[i] && {1'b0,entries[i*8 +: 8]} >= length;
+        assign bad_entry[i] = contexts[i] && {1'b0,entries[i*8 +: 8]} >=
+            (fast && i == 0 ? fast_len : normal_len);
         wire use_dma = dma_push && owner == i;
         jane_fifo tx (
             .clk(clk), .clear(clear), .push(use_dma || (host_push && can_push && host_id == i)),
@@ -138,7 +138,7 @@ module jane_system (
 
     jane_core core (
         .clk(clk), .rst_n(rst_n), .start(launch), .abort_i(abort_i), .fast(fast),
-        .contexts(contexts), .lsb(lsb), .length(length), .entries(entries),
+        .contexts(contexts), .lsb(lsb), .length(normal_len), .fast_length(fast_len), .entries(entries),
         .seeds(seeds), .masks(masks), .idle(idle), .permissions(permissions),
         .open_drain(open_drain), .pins(pins), .data(data), .oe(oe),
         .running(running), .faults(faults), .imem_addr(imem_addr), .imem_word(imem_word),

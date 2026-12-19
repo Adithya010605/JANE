@@ -9,15 +9,18 @@ def words(program):
     return [word for word, _ in assemble(program)]
 
 
-def echo(dual, period, fast=False):
+def echo(dual, period, fast=False, mixed=False):
     # Unbounded external producer/consumer with a fixed per-context service rate.
-    m = Machine([0x9000, 0xBE00, 0xA000, 0x7000], (0,) * (1 if fast else 4),
-                dual=dual, fast=fast)
+    code = [0x9000, 0xBE00, 0xA000, 0x7000]
+    entries = (0, None, 0, 0) if mixed else (0,) * (1 if fast else 4)
+    m = Machine(code, entries, dual=dual, fast=fast, fast_image=code if mixed else None)
     received = [0] * len(m.ctx)
     sent = received.copy()
     for edge in range(12100):
         if edge % period == 0:
             for i, c in m.ctx.items():
+                if c.stop == "disabled":
+                    continue
                 if c.rx:
                     assert c.rx.popleft() == (received[i] + i * 67) % 256
                     received[i] += 1
@@ -26,8 +29,9 @@ def echo(dual, period, fast=False):
                     sent[i] += 1
         m.tick()
         if edge == 99:
-            start = sum(received)
-    return sum(received) - start
+            start = received.copy()
+    delta = [end - begin for end, begin in zip(received, start)]
+    return delta if mixed else sum(delta)
 
 
 def response(dual):
@@ -84,3 +88,9 @@ def uart_links(dual):
 
 uart_links(False)
 uart_links(True)
+
+
+for period, expected in ((1, [3000, 0, 1500, 1500]), (100, [120, 0, 120, 120])):
+    counts = echo(True, period, mixed=True)
+    print("V2-B mixed echo bytes by context, service interval", period, counts)
+    assert counts == expected

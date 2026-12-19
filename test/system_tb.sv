@@ -66,8 +66,12 @@ module system_tb;
             tick(); host_push=0; req=0;
             host_id=1; #1;
             if (can_push[0]!==1) $fatal(1,"unrelated queue blocked");
-            host_id=0;
-            repeat(5) tick();
+            if (contexts[2]) begin
+                host_id=2; host_byte=8'hc7; host_push=1;
+                if (!can_push[0]) $fatal(1,"background blocked");
+            end
+            tick(); host_push=0; host_id=0;
+            repeat(4) tick();
             start=2; tick(); start=0;
             // RX runs three startup slots to fill its synchronizer.
             for (j=0;j<48*n+3;j=j+1) begin
@@ -79,6 +83,11 @@ module system_tb;
             end
             if (done!==3 || busy!==0 || count[0]!==n || count[1]!==n)
                 $fatal(1,"incomplete burst %d tx %d rx %d",n,count[0],count[1]);
+            if (contexts[2]) begin
+                host_id=2; #1;
+                if (!can_pop[0] || head[0]!==8'hc7) $fatal(1,"background during DMA");
+                host_id=0;
+            end
             abort_i=1; tick(); abort_i=0;
             if (oe[0]!==0 || oe[1]!==0) $fatal(1,"abort left driver enabled");
             for (j=0;j<n;j=j+2)
@@ -126,7 +135,33 @@ module system_tb;
         end
         host_pop=0; abort_i=1; tick(); abort_i=0;
         $display("PASS: 256-word store and four concurrent echo contexts");
-        fast=1; contexts=1;
+        // A one-word fast program branches out of range. Both background
+        // contexts must continue to use the full four-word SRAM program.
+        fast=1; contexts=13;
+        access_word(0,1,0,1,16'h7001);
+        for (i=0;i<16;i=i+1) begin
+            contexts=i; #1;
+            if (start_ready[0] !== ((i & 3)==1)) $fatal(1,"fast mask %d",i);
+        end
+        contexts=13; entries=1; #1;
+        if (start_ready[0]!==0) $fatal(1,"invalid fast entry");
+        entries=32'h04000000; #1;
+        if (start_ready[0]!==0) $fatal(1,"invalid background entry");
+        entries=0;
+        for (i=2;i<4;i=i+1) begin
+            host_id=i; host_byte=pattern(i); host_push=1; tick();
+        end
+        host_push=0; start=1; tick(); start=0;
+        repeat(12) tick();
+        if (faults[0]!==1 || running[0]!==12) $fatal(1,"fault isolation");
+        for (i=2;i<4;i=i+1) begin
+            host_id=i; host_pop=1; #1;
+            if (can_pop[0]!==1 || head[0]!==pattern(i)) $fatal(1,"mixed echo");
+            tick();
+        end
+        host_pop=0; abort_i=1; tick(); abort_i=0;
+        $display("PASS: all mixed masks, independent lengths and fault isolation");
+        contexts=1;
         for (i=0;i<32;i=i+1) begin
             access_word(0,1,i,1,tx[i]);
             access_word(1,1,i,1,rx[i]);
@@ -138,6 +173,8 @@ module system_tb;
         size=1; #1;
         if (start_ready[0]!==0) $fatal(1,"uninitialized packet");
         loopback(1); loopback(2); loopback(3); loopback(65); loopback(1526); loopback(2048);
+        access_word(1,0,0,1,16'h7000);
+        contexts=13; loopback(128); contexts=1;
         // Capture halts after one byte of a two-byte request.
         access_word(1,1,0,1,16'ha000);
         access_word(1,1,1,1,16'hc000);

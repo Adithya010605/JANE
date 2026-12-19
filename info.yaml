@@ -1,9 +1,9 @@
 project:
-  title: Jane V2-A dual barrel protocol emulator
+  title: Jane V2-B asymmetric protocol emulator
   author: Jane contributors
   discord: ''
   description: Four programmable timing contexts with mirrored instruction SRAMs and
-    a fast execution mode
+    concurrent fast and background execution
   language: SystemVerilog
   clock_hz: 60000000
   tiles: 8x4

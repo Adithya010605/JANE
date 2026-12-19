@@ -59,7 +59,17 @@ class Machine:
     pin bundles, before synchronization. Output events use core-edge timestamps.
     """
 
-    def __init__(self, image, entries=(0,), *, fast=False, configs=None, packet=None, dual=False):
+    def __init__(self, image, entries=(0,), *, fast=False, configs=None, packet=None, dual=False,
+                 fast_image=None):
+        # V2-B mixed mode takes a normal image and a separate local image.
+        self.mixed = fast_image is not None
+        if self.mixed:
+            if fast or not dual or not 1 <= len(fast_image) <= 32:
+                raise ValueError("invalid mixed mode")
+            if any(not 0 <= w <= 65535 for w in fast_image):
+                raise ValueError("invalid fast word")
+            if len(entries) < 3 or entries[1] is not None:
+                raise ValueError("context one is reserved in mixed mode")
         self.dual = dual
         if not 1 <= len(image) <= (32 if fast else 256):
             raise ValueError("instruction store capacity")
@@ -71,11 +81,17 @@ class Machine:
         self.fast = fast
         self.ctx = {}
         for i, start in enumerate(entries):
-            if not 0 <= start < len(image):
+            program = tuple(fast_image) if self.mixed and i == 0 else self.image
+            if not (self.mixed and start is None) and not 0 <= start < len(program):
                 raise ValueError("entry")
-            self.ctx[i] = Engine(self.image, **(configs or {}).get(i, {}))
-            self.ctx[i].pc = start
-        if packet and packet.cid not in self.ctx:
+            self.ctx[i] = Engine(program, **(configs or {}).get(i, {}))
+            if start is None:
+                if i == 0:
+                    raise ValueError("fast context required")
+                self.ctx[i].stop = "disabled"
+            else:
+                self.ctx[i].pc = start
+        if packet and (packet.cid not in self.ctx or self.ctx[packet.cid].stop):
             raise ValueError("packet owner")
         self.packet = packet
         self.edge = 0
@@ -89,7 +105,8 @@ class Machine:
         if tag is None:
             return None
         i, pc = tag
-        return i, pc, self.image[pc] if pc < len(self.image) else None
+        image = self.ctx[i].words
+        return i, pc, image[pc] if pc < len(image) else None
 
     def tick(self, pins=(0, 0, 0, 0), *, abort=False):
         if abort:
@@ -104,9 +121,11 @@ class Machine:
             # Each engine samples a PC one edge before retirement. Its other
             # context executes in between, so that PC cannot change.
             pending = []
+            if self.mixed and not self.ctx[0].stop:
+                pending.append(self.fetch((0, self.ctx[0].pc)))
             if self.edge:
                 phase = (self.edge - 1) % 2
-                for i in (phase, phase + 2):
+                for i in ((phase + 2,) if self.mixed else (phase, phase + 2)):
                     c = self.ctx.get(i)
                     if c and not c.stop:
                         pending.append(self.fetch((i, c.pc)))

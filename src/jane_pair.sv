@@ -71,6 +71,18 @@ module jane_pair (
         assign oe[g*4 +: 4] = enabled[g];
     end
 
+    // Use explicit per-context counters. Clear inactive timers independently of decode.
+    for (genvar c=0; c<2; c=c+1) begin : timers
+        always @(posedge clk) begin
+            if (!rst_n) countdown[c] <= 0;
+            else if (start || abort_i || !running[c]) countdown[c] <= 0;
+            else if (id == c && (fast || valid)) begin
+                if (countdown[c] != 0) countdown[c] <= countdown[c] - 12'd1;
+                else if (!invalid_pc && !fault && !stall) countdown[c] <= delay_slots;
+            end
+        end
+    end
+
     integer i;
     always @(posedge clk) begin
         if (!rst_n || abort_i || start) begin
@@ -88,7 +100,6 @@ module jane_pair (
                 drive[i] <= rst_n ? permissions[i*4 +: 4] : 0;
                 enabled[i] <= (rst_n && !abort_i && start && contexts[i] && (!fast || i==0))
                     ? permissions[i*4 +: 4] & ~(idle[i*4 +: 4] & open_drain[i*4 +: 4]) : 0;
-                countdown[i] <= 0;
             end
         end else begin
             sync1 <= pins;
@@ -97,10 +108,8 @@ module jane_pair (
                 valid <= running[issue];
                 issue <= ~issue;
             end
-            if (running[id] && (fast || valid)) begin
-                if (countdown[id] != 0)
-                    countdown[id] <= countdown[id] - 12'd1;
-                else if (invalid_pc || fault) begin
+            if (running[id] && (fast || valid) && countdown[id] == 0) begin
+                if (invalid_pc || fault) begin
                     enabled[id] <= 0;
                     faults[id] <= 1;
                     running[id] <= 0;
@@ -112,7 +121,6 @@ module jane_pair (
                     latch[id] <= next_latch;
                     drive[id] <= next_drive;
                     enabled[id] <= halt ? 0 : next_drive & ~(next_latch & open_drain[id*4 +: 4]);
-                    countdown[id] <= delay_slots;
                 end
             end
         end

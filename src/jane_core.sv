@@ -6,7 +6,7 @@
 module jane_core (
     input wire clk, rst_n, start, abort_i, fast,
     input wire [3:0] contexts, lsb,
-    input wire [8:0] length,
+    input wire [8:0] length, fast_length,
     input wire [31:0] entries,
     input wire [127:0] seeds, masks,
     input wire [15:0] idle, permissions, open_drain, pins,
@@ -30,8 +30,8 @@ module jane_core (
         end
         jane_pair engine (
             .clk(clk), .rst_n(rst_n), .start(start), .abort_i(abort_i),
-            .fast(fast && e==0), .length(length),
-            .contexts(fast && e==1 ? 2'b0 : contexts[e*2+:2]), .lsb(lsb[e*2+:2]),
+            .fast(fast && e==0), .length(fast && e==0 ? fast_length : length),
+            .contexts(contexts[e*2+:2]), .lsb(lsb[e*2+:2]),
             .entries(entries[e*16+:16]), .seeds(seeds[e*64+:64]), .masks(masks[e*64+:64]),
             .idle(idle[e*8+:8]), .permissions(permissions[e*8+:8]),
             .open_drain(open_drain[e*8+:8]), .pins(pins[e*8+:8]),

@@ -20,7 +20,7 @@ module core_tb;
 
     jane_core dut(
         .clk(clk), .rst_n(rst_n), .start(start), .abort_i(stim[56]), .fast(fast),
-        .length(length), .entries(entries), .contexts(contexts), .lsb(fast ? 4'hf : 4'ha),
+        .length(length), .fast_length(length), .entries(entries), .contexts(contexts), .lsb(fast ? 4'hf : 4'ha),
         .idle(16'd0), .permissions(16'hffff), .open_drain(16'h3210),
         .seeds({4{32'h89abcdef}}), .masks({4{32'h04c11db7}}),
         .imem_addr(imem_addr), .imem_word(imem_word),
@@ -46,7 +46,7 @@ module core_tb;
                 $finish;
             end
             count=count+1;
-            contexts=(1<<n)-1;
+            contexts=fast && n==4 ? 4'hd : (1<<n)-1;
             for (i=0;i<length;i=i+1)
                 if ($fscanf(fd,"%h",mem[i])!=1) $fatal(1,"bad image");
             stim=0; rst_n=0; tick();

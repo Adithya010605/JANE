@@ -33,6 +33,9 @@ def scenarios():
         0xC000,
         0xFFFF,
     ]
+    for abort in (-1, *range(8)):
+        yield mixed, (0, 0, 3, 7), 1, 500 if abort < 0 else 14, abort
+    yield [0x9000, 0xBE00, 0xA000, 0x7000], (0, 0, 0, 0), 1, 6000, -1
     yield mixed, (0, 3, 7, 11), 0, 400, -1
     for edge in range(8):
         yield [0x9000, 0x7000], (0, 0, 0, 0), 0, 12, edge
@@ -59,7 +62,11 @@ def generate():
             }
             for i in range(len(entries))
         }
-        m = Machine(image, entries, fast=fast, configs=configs, dual=True)
+        if fast and len(entries) == 4:
+            active = (entries[0], None, *entries[2:])
+            m = Machine(image, active, fast_image=image, configs=configs, dual=True)
+        else:
+            m = Machine(image, entries, fast=fast, configs=configs, dual=True)
         cs = list(m.ctx.values())
         print(cycles, fast, len(image), len(entries), f"{bundle(entries, 8):x}")
         print(*(f"{w:04x}" for w in image))
