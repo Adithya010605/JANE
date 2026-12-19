@@ -35,7 +35,12 @@ module jane_pair (
     wire id = fast ? 1'b0 : ~issue;
     wire [1:0] onehot = 2'b01 << id;
     assign imem_addr = pc[issue][7:0];
-    wire [15:0] instruction = fast ? local_word : imem_word;
+    // SRAM outputs are unspecified before a read. Isolate unused fetches
+    // before decode so mapped feedback logic sees a known NOP on reset.
+    (* keep *) wire [15:0] instruction;
+    assign instruction = !(rst_n && !start && !abort_i && running[id] &&
+                           (fast || valid) && pc[id] < length) ? 16'b0 :
+                         fast ? local_word : imem_word;
     wire [8:0] active_pc = pc[id];
     wire invalid_pc = active_pc >= length || (fast && active_pc >= 32);
     wire eligible = rst_n && !start && !abort_i && running[id] &&
