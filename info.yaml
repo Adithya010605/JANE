@@ -1,8 +1,8 @@
 project:
-  title: Jane programmable protocol emulator
+  title: Jane V2-A dual barrel protocol emulator
   author: Jane contributors
   discord: ''
-  description: Four programmable timing contexts with a shared instruction SRAM and
+  description: Four programmable timing contexts with mirrored instruction SRAMs and
     a fast execution mode
   language: SystemVerilog
   clock_hz: 60000000
@@ -10,6 +10,7 @@ project:
   top_module: tt_um_jane
   source_files:
   - sram_bb.v
+  - jane_pair.sv
   - jane_core.sv
   - jane_decode.sv
   - jane_execute.sv

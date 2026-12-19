@@ -55,6 +55,13 @@
             3.78
           ],
           "orientation": "FS"
+        },
+        "system_i.replica_ram.program_store.ram": {
+          "location": [
+            677.76,
+            3.78
+          ],
+          "orientation": "FS"
         }
       },
       "gds": [
@@ -105,7 +112,9 @@
     }
   },
   "PDN_MACRO_CONNECTIONS": [
+    "system_i.replica_ram.program_store.ram VPWR VGND VDD! VSS!",
     "system_i.program_ram.program_store.ram VPWR VGND VDD! VSS!",
+    "system_i.replica_ram.program_store.ram VPWR VGND VDDARRAY! VSS!",
     "system_i.program_ram.program_store.ram VPWR VGND VDDARRAY! VSS!",
     "system_i.packet_ram.packet_store.ram VPWR VGND VDD! VSS!",
     "system_i.packet_ram.packet_store.ram VPWR VGND VDDARRAY! VSS!"

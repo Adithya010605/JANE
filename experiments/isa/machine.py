@@ -59,7 +59,8 @@ class Machine:
     pin bundles, before synchronization. Output events use core-edge timestamps.
     """
 
-    def __init__(self, image, entries=(0,), *, fast=False, configs=None, packet=None):
+    def __init__(self, image, entries=(0,), *, fast=False, configs=None, packet=None, dual=False):
+        self.dual = dual
         if not 1 <= len(image) <= (32 if fast else 256):
             raise ValueError("instruction store capacity")
         if not 1 <= len(entries) <= (1 if fast else 4):
@@ -99,19 +100,31 @@ class Machine:
         if self.aborted:
             self.edge += 1
             return None
-        i = 0 if self.fast else self.edge % 4
-        c = self.ctx.get(i)
-        tag = (i, c.pc) if c and not c.stop else None
-        if self.fast:
-            retiring = self.fetch(tag)
+        if self.dual and not self.fast:
+            # Each engine samples a PC one edge before retirement. Its other
+            # context executes in between, so that PC cannot change.
+            pending = []
+            if self.edge:
+                phase = (self.edge - 1) % 2
+                for i in (phase, phase + 2):
+                    c = self.ctx.get(i)
+                    if c and not c.stop:
+                        pending.append(self.fetch((i, c.pc)))
         else:
-            retiring = self.ir
-            self.ir, self.read, self.addr = self.read, self.fetch(self.addr), tag
+            i = 0 if self.fast else self.edge % 4
+            c = self.ctx.get(i)
+            tag = (i, c.pc) if c and not c.stop else None
+            if self.fast:
+                retiring = self.fetch(tag)
+            else:
+                retiring = self.ir
+                self.ir, self.read, self.addr = self.read, self.fetch(self.addr), tag
+            pending = [retiring] if retiring else []
         if self.packet:
             owner = self.ctx[self.packet.cid]
             space, ready = len(owner.tx) < 4, bool(owner.rx)
-        if retiring:
-            i, pc, w = retiring
+        for item in pending:
+            i, pc, w = item
             c = self.ctx[i]
             assert c.pc == pc and not c.stop
             before = len(c.events)
@@ -132,4 +145,4 @@ class Machine:
             self.packet.tick(owner, space, ready)
         self.s2, self.s1 = self.s1, tuple(pins)
         self.edge += 1
-        return retiring
+        return tuple(pending) if self.dual else retiring

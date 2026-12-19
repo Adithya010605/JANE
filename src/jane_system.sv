@@ -40,7 +40,7 @@ module jane_system (
     wire cfg_ok = rst_n && !abort_i && stopped;
     wire [3:0] tx_full, tx_empty, rx_full, rx_empty, tx_pop, rx_push;
     wire [31:0] tx_heads, rx_heads;
-    wire [7:0] rx_byte;
+    wire [15:0] rx_byte;
     wire [11:0] available = {packet_words,1'b0};
     wire burst_ok = size == 0 || (contexts[owner] && size <= 2048 &&
         (capture ? rx_empty[owner] : (tx_empty[owner] && size <= available)));
@@ -50,20 +50,23 @@ module jane_system (
 
     // Each load starts at zero and appends contiguous words. Reads beyond
     // the initialized prefix are rejected even if SRAM contains old data.
-    wire [10:0] prefix = bank == 0 ? {2'b0,normal_len} :
+    wire [10:0] prefix = (bank == 0 || bank == 3) ? {2'b0,normal_len} :
                          bank == 1 ? {2'b0,fast_len} : packet_words;
-    wire in_range = bank == 0 ? addr < 256 : bank == 1 ? addr < 32 : bank == 2;
+    wire in_range = bank == 0 ? addr < 256 : bank == 1 ? addr < 32 :
+                    bank == 2 || (!mem_write && addr < 256);
     assign mem_ready = cfg_ok && !start && in_range &&
         (mem_write ? (addr == 0 || {1'b0,addr} == prefix) : {1'b0,addr} < prefix);
     wire access_ok = mem_req && mem_ready;
     wire write_ok = access_ok && mem_write;
-    wire [7:0] imem_addr;
+    wire [15:0] imem_addr;
     wire [4:0] local_addr;
-    wire [15:0] imem_word, packet_word;
+    wire [31:0] imem_word;
+    wire [15:0] packet_word;
     reg [15:0] fast_mem [0:31];
     reg [15:0] fast_read;
     reg [1:0] read_bank;
-    assign rdata = read_bank == 0 ? imem_word : read_bank == 1 ? fast_read : packet_word;
+    assign rdata = read_bank == 0 ? imem_word[15:0] : read_bank == 1 ? fast_read :
+                   read_bank == 3 ? imem_word[31:16] : packet_word;
     always @(posedge clk) begin
         if (!rst_n) begin
             normal_len <= 0;
@@ -86,12 +89,18 @@ module jane_system (
             if (dma_we) packet_words <= {1'b0,dma_addr} + 11'd1;
         end
     end
+    // Bank 0 writes are broadcast. Bank 3 provides replica readback.
     jane_sram program_ram (
-        .clk(clk), .en((!fast && |running) || (access_ok && bank == 0)),
-        .we(write_ok && bank == 0), .addr(stopped ? addr[7:0] : imem_addr),
-        .din(wdata), .dout(imem_word)
+        .clk(clk), .en((!fast && |running[1:0]) || (access_ok && bank==0)),
+        .we(write_ok && bank==0), .addr(stopped ? addr[7:0] : imem_addr[7:0]),
+        .din(wdata), .dout(imem_word[15:0])
     );
-
+    jane_sram replica_ram (
+        .clk(clk), .en((!fast && |running[3:2]) || (write_ok && bank==0) ||
+                       (access_ok && bank==3)),
+        .we(write_ok && bank==0), .addr(stopped ? addr[7:0] : imem_addr[15:8]),
+        .din(wdata), .dout(imem_word[31:16])
+    );
     jane_sram #(.AW(10)) packet_ram (
         .clk(clk), .en(dma_en || (access_ok && bank == 2)),
         .we(dma_we || (write_ok && bank == 2)), .addr(packet_busy ? dma_addr : addr),
@@ -123,7 +132,7 @@ module jane_system (
         jane_fifo rx (
             .clk(clk), .clear(clear), .push(rx_push[i]),
             .pop((dma_pop && owner == i) || (host_pop && can_pop && host_id == i)),
-            .din(rx_byte), .head(rx_heads[i*8 +: 8]), .empty(rx_empty[i]), .full(rx_full[i])
+            .din(rx_byte[(i/2)*8+:8]), .head(rx_heads[i*8 +: 8]), .empty(rx_empty[i]), .full(rx_full[i])
         );
     end
 

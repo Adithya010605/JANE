@@ -34,13 +34,13 @@ rtl:
 verify: core
 core:
 	mkdir -p build
-	verilator --lint-only -Wall --top-module jane_core $(RTL) src/jane_core.sv
-	yosys -q -p 'read_verilog -sv $(RTL) src/jane_core.sv; synth -top jane_core; check -assert'
-	iverilog -g2012 -Wall -s core_tb -o build/core $(RTL) src/jane_core.sv test/core_tb.sv
+	verilator --lint-only -Wall --top-module jane_core $(RTL) src/jane_pair.sv src/jane_core.sv
+	yosys -q -p 'read_verilog -sv $(RTL) src/jane_pair.sv src/jane_core.sv; synth -top jane_core; check -assert'
+	iverilog -g2012 -Wall -s core_tb -o build/core $(RTL) src/jane_pair.sv src/jane_core.sv test/core_tb.sv
 	PYTHONPATH=experiments/isa python3 -B test/core_vectors.py > build/core.vec
 	vvp build/core
 
-SYSTEM := $(RTL) src/jane_core.sv src/jane_fifo.sv src/jane_packet.sv src/jane_sram.sv src/jane_system.sv
+SYSTEM := $(RTL) src/jane_pair.sv src/jane_core.sv src/jane_fifo.sv src/jane_packet.sv src/jane_sram.sv src/jane_system.sv
 IHP_MODELS ?= $(CURDIR)/build/ihp
 IHP_RAM := $(addprefix $(IHP_MODELS)/RM_IHPSG13_1P_,256x16_c2_bm_bist.v 1024x16_c2_bm_bist.v)
 .PHONY: memory images ihp

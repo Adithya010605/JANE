@@ -8,6 +8,7 @@ from vectors import pack
 
 
 def scenarios():
+    yield [0x9000, 0xBE00, 0xA000, 0x7000], (0, 0, 0, 0), 0, 4000, -1
     for name, image in sorted(code.items()):
         for fast in (0, 1):
             if fast and len(image) > 32:
@@ -54,7 +55,7 @@ def generate():
             }
             for i in range(len(entries))
         }
-        m = Machine(image, entries, fast=fast, configs=configs)
+        m = Machine(image, entries, fast=fast, configs=configs, dual=True)
         cs = list(m.ctx.values())
         print(cycles, fast, len(image), len(entries), f"{bundle(entries, 8):x}")
         print(*(f"{w:04x}" for w in image))
@@ -77,14 +78,14 @@ def generate():
             m.tick(pins, abort=t == abort)
             pop = bundle([len(c.tx) < tx[i] for i, c in enumerate(cs)], 1)
             push = bundle([len(c.rx) > rx[i] for i, c in enumerate(cs)], 1)
-            byte = next((c.rx[-1] for i, c in enumerate(cs) if push >> i & 1), 0)
+            byte = sum(c.rx[-1] << (8 * (i // 2)) for i, c in enumerate(cs) if push >> i & 1)
             status = pack(
                 (bundle([not c.stop for c in cs], 1), 4),
                 (bundle([c.stop == "fault" for c in cs], 1), 4),
                 (bundle([c.data for c in cs], 4), 16),
                 (bundle([c.oe for c in cs], 4), 16),
             )
-            print(f"{stim:x} {pop:x}{push:x}{byte:02x} {status:x}")
+            print(f"{stim:x} {pop:x}{push:x}{byte:04x} {status:x}")
     print("0 0 0 0 0")
 
 

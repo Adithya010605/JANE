@@ -29,6 +29,8 @@ class Jane:
         for address, word in enumerate(words):
             if self.command(2, bank << 10 | address) != word:
                 raise IOError(f"bank {bank} word {address} readback failed")
+            if bank == 0 and self.command(2, 3 << 10 | address) != word:
+                raise IOError(f"replica word {address} readback failed")
 
     def configure(self, index, value):
         self.command(3, index, value)

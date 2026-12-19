@@ -174,7 +174,7 @@ module host_tb;
             end
         join
         check_cmd(32'h80000000,32'h39);
-        check_cmd(32'h80010000,0);
+        check_cmd(32'h80020000,0);
         check_cmd(32'h50000000,0);
         $display("PASS: concurrent SPI full duplex and I2C address, stretch, ACK, STOP");
         $finish;

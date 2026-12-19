@@ -5,17 +5,18 @@ module core_tb;
     reg [31:0] entries;
     reg [3:0] contexts;
     reg [56:0] stim=0;
-    reg [15:0] expected_fifo;
+    reg [23:0] expected_fifo;
     reg [39:0] expected_status;
     reg [15:0] mem [0:255];
-    reg [15:0] imem_word;
-    wire [7:0] imem_addr, rx_byte;
+    reg [31:0] imem_word;
+    wire [15:0] imem_addr, rx_byte;
     wire [4:0] local_addr;
     wire [3:0] running, faults, tx_pop, rx_push;
     wire [15:0] data, oe;
     wire [39:0] status = {running,faults,data,oe};
-    wire [15:0] fifo = {tx_pop,rx_push,|rx_push ? rx_byte : 8'b0};
-    always @(posedge clk) imem_word <= mem[imem_addr];
+    wire [23:0] fifo = {tx_pop,rx_push,|rx_push[3:2] ? rx_byte[15:8] : 8'b0,
+                        |rx_push[1:0] ? rx_byte[7:0] : 8'b0};
+    always @(posedge clk) imem_word <= {mem[imem_addr[15:8]],mem[imem_addr[7:0]]};
 
     jane_core dut(
         .clk(clk), .rst_n(rst_n), .start(start), .abort_i(stim[56]), .fast(fast),

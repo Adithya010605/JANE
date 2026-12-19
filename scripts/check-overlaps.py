@@ -18,9 +18,9 @@ macros = {}
 for inst in top.each_inst():
     if inst.cell.name.startswith("RM_IHPSG13_1P_"):
         metal = db.Region(inst.cell.begin_shapes_rec(layer)).transformed(inst.trans)
-        macros[inst.cell.name] = (inst.bbox(), metal)
-if len(macros) != 2:
-    raise SystemExit("Expected both SRAMs")
+        macros[f"{inst.cell.name} at {inst.bbox().p1}"] = (inst.bbox(), metal)
+if len(macros) != 3:
+    raise SystemExit("Expected three SRAMs")
 counts = dict.fromkeys(macros, 0)
 lines = (args.extraction / "feedback.txt").read_text().splitlines()
 if len(lines) % 2:

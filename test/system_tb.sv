@@ -97,8 +97,14 @@ module system_tb;
         tick(); req=0;
         for (i=0;i<256;i=i+1) access_word(0,0,i,1,i^16'hac45);
         for (i=0;i<256;i=i+1) access_word(0,0,i,0,i^16'hac45);
+        for (i=0;i<256;i=i+1) access_word(0,3,i,0,i^16'hac45);
         // Four independent echo loops. Fill both FIFO banks through the host.
         access_word(0,0,0,1,16'h9000);
+        req=1; bank=3; addr=0; mem_write=1; #1;
+        if (ready[0]!==0) $fatal(1,"replica accepted write");
+        addr=1; mem_write=0; #1;
+        if (ready[0]!==0) $fatal(1,"stale replica tail accessible");
+        req=0;
         access_word(0,0,1,1,16'hbe00);
         access_word(0,0,2,1,16'ha000);
         access_word(0,0,3,1,16'h7000);
