@@ -1,10 +1,10 @@
-# Jane V2-A dual barrel protocol emulator
+# Jane V2-B asymmetric protocol emulator
 
 IHP SG13CMOS5L • Tiny Tapeout 8×4 • SystemVerilog • ISA 1.1
 
-Two engines each alternate between two contexts. Mirrored instruction SRAMs allow two independent fetches every clock. At 60 MHz each normal context has 30 million slots per second. Exclusive fast mode gives context 0 every clock.
+Two engines each alternate between two contexts. Mirrored instruction SRAMs allow two independent fetches every clock. At 60 MHz each normal context has 30 million slots per second. In mixed mode context 0 runs every clock while contexts 2 and 3 keep their normal slots.
 
-Start with the [V2-A architecture and comparison](docs/v2a.md), [retimed examples](experiments/isa/v2a) and [host interface](docs/host.md). Run `make compare-schedules` for V1 versus V2-A. The `baseline-v1` tag preserves the original implementation. Earlier design studies and sign-off reports describe V1 unless explicitly marked V2-A.
+Start with the [V2-B architecture and comparison](docs/v2b.md), [example programs](experiments/isa/v2a) and [host interface](docs/host.md). Run `make compare-schedules` for the model benchmarks. The tags `baseline-v1` and `benchmark-v2a-dual-barrel` preserve earlier designs.
 
 **The demonstration worth building** is a faulty device you can reprogram. Load a normal I²C target, reload it to stretch SCL on just the third byte, then have it NACK a selected transfer. Show the observed bus trace alongside the assembler's predicted trace. Keep an unrelated UART transmitting during the fault. After freezing RTL, add a user-defined pulse-width link with a delayed response, using only the assembler and host loader. Publish the same netlist hash for both demos. Target mode and trace capture are stretch work. The firmware-only pulse link and an externally captured trace are the lower-risk demonstration.
 
@@ -26,7 +26,7 @@ Run `python3 experiments/schedules.py` for the V1 timing study. It checks ideal 
 
 The [memory experiment](experiments/word_store.sv) mapped a 256×16 flip-flop store to 10,770 cells in an IHP library. Its cell area was 11.56 times the bare SRAM footprint. See the [reproduction steps](docs/physical.md#measured-storage-cost) for the comparison limits.
 
-The [SystemVerilog core](src/jane_core.sv) implements two dual-context engines and exclusive fast path with external memory and FIFO interfaces. Run `make core` for cycle comparisons. The [decoder](src/jane_decode.sv) and [execution datapath](src/jane_execute.sv) implement one ISA 1.1 opportunity. Run `make rtl` for lint, synthesis checks, formal properties and model comparisons. The [integrated system](docs/memory.md) adds program and packet SRAM, a fast store and eight byte queues. Run `make memory` for portable tests or `make ihp` to fetch checksum-pinned IHP behavioral models and test the macro configuration. Run `make host` for the [SPI loader, programmable pin routing and UART pin test](docs/host.md). See the [V2-A physical comparison](docs/v2a.md#physical-comparison) for the 8×4 floorplan, extracted 60 MHz timing and sign-off checks. Base shuttle integration on the [official template](https://github.com/TinyTapeout/ttihp-verilog-template).
+The [SystemVerilog core](src/jane_core.sv) implements two dual-context engines and a concurrent fast path with external memory and FIFO interfaces. Run `make core` for cycle comparisons. The [decoder](src/jane_decode.sv) and [execution datapath](src/jane_execute.sv) implement one ISA 1.1 opportunity. Run `make rtl` for lint, synthesis checks, formal properties and model comparisons. The [integrated system](docs/memory.md) adds program and packet SRAM, a fast store and eight byte queues. Run `make memory` for portable tests or `make ihp` to fetch checksum-pinned IHP behavioral models and test the macro configuration. Run `make host` for the [SPI loader, programmable pin routing and UART pin test](docs/host.md). See the [V2-A physical comparison](docs/v2a.md#physical-comparison) for the 8×4 floorplan, extracted 60 MHz timing and sign-off checks. Base shuttle integration on the [official template](https://github.com/TinyTapeout/ttihp-verilog-template).
 
 V2-A closed timing at 60 MHz, passed LVS and passed [all 10 local prechecks](benchmarks/c3b910c-precheck.xml). See the [V2-A results](docs/v2a.md#physical-comparison) for the tradeoffs.
 

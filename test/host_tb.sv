@@ -40,6 +40,7 @@ module host_tb;
     reg [7:0] spi_reply=8'h39;
     integer mixed;
     time last_edge;
+    time i2c_start, sample_offset[0:7], stop_offset;
     integer fd, compare, bit_id, cycle;
     reg [31:0] request, expected;
     initial begin
@@ -155,6 +156,7 @@ module host_tb;
                 end
                 begin
                     @(negedge sda);
+                    i2c_start=$time;
                     if (!scl || out[3]!==0) $fatal(1,"expected concurrent START scl=%b out=%h oe=%h",scl,out,oe);
                     for (j=7;j>=0;j=j-1) begin
                         @(negedge scl);
@@ -168,6 +170,9 @@ module host_tb;
                             stretch=0;
                         end
                         @(posedge scl); address[j]=sda;
+                        if (!mixed) sample_offset[j]=$time-i2c_start;
+                        else if ($time-i2c_start !== sample_offset[j])
+                            $fatal(1,"background I2C sample moved at bit %d",j);
                     end
                     if (address!==8'ha4) $fatal(1,"I2C address %h",address);
                     @(negedge scl); ack_low=1;
@@ -177,6 +182,8 @@ module host_tb;
                     @(posedge scl);
                     if (sda!==0) $fatal(1,"STOP setup");
                     @(posedge sda);
+                    if (!mixed) stop_offset=$time-i2c_start;
+                    else if ($time-i2c_start !== stop_offset) $fatal(1,"background STOP moved");
                     if (!scl) $fatal(1,"STOP");
                 end
             join

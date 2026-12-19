@@ -90,6 +90,7 @@ uart_links(False)
 uart_links(True)
 
 
+assert echo(True, 100, fast=True) == 120
 for period, expected in ((1, [3000, 0, 1500, 1500]), (100, [120, 0, 120, 120])):
     counts = echo(True, period, mixed=True)
     print("V2-B mixed echo bytes by context, service interval", period, counts)

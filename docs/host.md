@@ -38,9 +38,11 @@ Input selectors 0–7 read UIO0–7, 8–12 read UI3–7, 13–15 read zero. Eac
 
 Run `make host` or `make ihp`. The [driver](../host/jane.py) accepts a callable that exchanges four bytes under one CS assertion and returns four bytes. The [test generator](../test/host_image.py) assembles [V2-A UART TX](../experiments/isa/v2a/uart_tx.asm) and records the driver's requests. The [pin test](../test/host_tb.sv) replays them, checks replies and compares all 5,200 clocks of byte 0x55 on UO2. Each bit lasts 520 clocks, equivalent to 115,385 baud at 60 MHz. Simulation uses an ideal clock and does not measure pad delays.
 
-The [mapping command](memory.md#evidence-and-limits) with top tt_um_jane instead of jane_system on V1 reported 227,911 µm² of standard cells, excluding both SRAMs, CTS and routing. Template integration, power connections, physical timing and shuttle precheck remain open.
+The [mapping command](memory.md#v1-evidence-and-limits) with top tt_um_jane instead of jane_system on V1 reported 227,911 µm² of standard cells, excluding both SRAMs, CTS and routing. Template integration, power connections, physical timing and shuttle precheck remain open.
 
 ## Concurrent controller regression
+
+See [V2-B mixed mode](v2b.md) for the bank assignments and valid context masks when register 0 bit 8 is set.
 
 The pin test also links spi.asm and i2c_probe.asm at distinct entries in one instruction image. Context 0 sends 0x96 on UO2 with active-low select on UO3 and mode-0 clock on UO4. A target returns 0x39 via UIO2. While select is low, context 2 issues START on UIO0 (SDA) and UIO1 (SCL), sends 0xA4, samples ACK and issues STOP. The target holds SCL low for 96 extra core clocks during the third bit. The host reads both RX queues over the management port.
 
