@@ -40,3 +40,45 @@ The cycle model counts bytes after 100 warm-up clocks over 12,000 measured clock
 Mixed mode distributes the dense run as 3,000 bytes on context 0 and 1,500 on each background context. The throttled case loses one service opportunity per interval compared with four active contexts. These synthetic counts exclude management SPI overhead. The board still has one host port.
 
 The first synthesis replay returned unknown bits on the FIFO echo. A delay counter was unknown at reset in the mapped simulation. The final [timers](../src/jane_pair.sv) have independent synchronous clears on reset, launch, abort and inactivity. The failing case is part of the host replay.
+
+## Physical comparison
+
+The [V2-B benchmark](../benchmarks/9c86bf8.json) records the 60 MHz run for `9c86bf8` and candidate-minus-[V2-A](../benchmarks/c3b910c.json) deltas. The [V1 results](../benchmarks/c08a18c.json) use the same 16.666 ns period and 8×4 die boundary.
+
+| Metric | V1 | V2-A | V2-B |
+| --- | ---: | ---: | ---: |
+| Worst setup slack, slow (ns) | +2.0799 | +1.5894 | +1.1844 |
+| Worst hold slack, fast (ns) | +0.1002 | +0.0571 | +0.0774 |
+| OpenROAD utilization | 39.1978% | 43.2454% | 42.5248% |
+| Wire length (µm) | 1,155,417 | 1,336,891 | 1,262,287 |
+| Via count | 144,959 | 162,284 | 153,643 |
+| Estimated typical power (mW) | 12.767 | 14.158 | 13.877 |
+| Estimated VPWR / VGND drop (mV) | 0.268 / 0.202 | 0.319 / 0.256 | 0.266 / 0.217 |
+
+Power uses default switching activity and IR drop uses modeled voltage sources. Placement, buffering and RTL all changed. The differences cannot be attributed solely to scheduling. V2-B adds the mixed schedule while preserving normal throughput. Budget for its smaller slow-corner setup margin when making further changes.
+
+### Closure history
+
+With the V2-A placement target of 52%, V2-B missed setup by 2.719 ns on a path from the context 1 running flag to the PC. Wire-length targets of 200 and 280 µm left negative setup slack and slew violations. At 58% placement density, the original 150 µm repair target closed timing but left fanout and slew violations. The 130 µm trial with 45% margins still missed slew on the packet SRAM. The selected 165 µm target with 40% cap and slew repair margins met all checks without changing clock or library limits.
+
+Setup and hold TNS are zero. Detailed route, antenna, disconnected pin, fanout, slew, capacitance and Netgen LVS error counts are zero. Both supply nets are connected. Magic reported 76 obstruction overlaps. The GDS geometry audit found 24 in each program SRAM and 28 in the packet SRAM. None intersected macro Metal4 drawing geometry.
+
+The final zero-delay gate replay passed in both modes. The partial SDF smoke test at 16.666 ns passed at fast, typical and slow corners with measured clock-root delays of 0.197, 0.273 and 0.405 ns. The Icarus-compatible subset retained 45,905 of 46,268 interconnect arcs and 63,129 of 63,177 IOPATH arcs. It omits unsupported endpoints and uses functional SRAMs. Use extracted STA for timing checks. The SDF test covers management SPI and fast GPIO, while mixed traffic is tested in zero-delay gates.
+
+All 10 local Tiny Tapeout checks passed, including full KLayout SG13CMOS5L DRC. The [original report](../benchmarks/9c86bf8-precheck.xml) covers the GDS, LEF and netlist whose hashes are in the benchmark.
+
+### Reproduction
+
+Use the Tiny Tapeout flow with the checked-in configuration and PDK_ROOT pointing to the directory containing ihp-sg13cmos5l. The selected run resumed at OpenROAD.RepairDesignPostGRT from the first antenna-check checkpoint of the 58% placement. KLayout.StreamOut and Magic.WriteLEF through Checker.LVS used the resulting IRDropReport state and streamed GDS respectively. Substitute your run directories below.
+
+```sh
+route=src/runs/b58-165
+signoff=src/runs/v2b58-signoff
+python3 scripts/check-route.py "$route"
+python3 scripts/check-overlaps.py "$signoff"/final/gds/tt_um_jane.gds "$signoff"/*-magic-spiceextraction
+python3 scripts/benchmark.py "$signoff" --compare benchmarks/c3b910c.json
+scripts/gate-host "$route"/final/nl/tt_um_jane.nl.v
+for corner in fast typ slow; do
+    python3 scripts/sdf-host.py "$route/final" "$corner" || exit 1
+done
+```
